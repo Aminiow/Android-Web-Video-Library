@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The server is plain HTTP on the LAN by design (user chooses security via the
+     in-app admin password + IP allow/block). Cleartext is allowed for private/LAN
+     addresses so TVs and phones can connect. Do NOT enable "Internet" exposure
+     without putting TLS/a reverse tunnel in front — see README. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

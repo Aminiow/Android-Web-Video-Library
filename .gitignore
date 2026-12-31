@@ -1,0 +1,42 @@
+# Gradle / Android build outputs
+*.iml
+.gradle/
+build/
+app/build/
+captures/
+.externalNativeBuild/
+.cxx/
+.kotlin/
+
+# Local machine config (SDK paths, never commit)
+local.properties
+
+# Android Studio / IntelliJ
+.idea/
+*.jks
+*.keystore
+keystore.properties
+keystore.properties.example
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Signing / secrets
+*.p12
+*.pem
+secrets.*
+
+# OS junk
+.DS_Store
+Thumbs.db
+
+# Logs / temp
+*.log
+*.tmp
+
+# Test / scratch artifacts
+screen-*.png
+v2-running.png
+copytoast.png

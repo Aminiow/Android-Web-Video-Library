@@ -1,0 +1,5 @@
+<resources>
+    <string name="app_name">Video Library</string>
+    <string name="notif_channel">Video Library Server</string>
+    <string name="notif_running">Video Library server running</string>
+</resources>

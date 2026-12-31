@@ -1,0 +1,15 @@
+<resources>
+    <!-- V3 premium glass palette — LIGHT (default). Dark overrides in values-night. -->
+    <color name="bg">#E7EAF3</color>
+    <color name="bg_deep">#DCE0EE</color>
+    <color name="surface">#FFFFFF</color>
+    <color name="surface2">#F1F3FB</color>
+    <color name="stroke">#1A141623</color>
+    <color name="primary">#5B4BE0</color>
+    <color name="primary_dark">#4A3BC8</color>
+    <color name="accent">#0F9D84</color>
+    <color name="danger">#D64563</color>
+    <color name="text">#12141D</color>
+    <color name="text_dim">#4C5468</color>
+    <color name="white">#FFFFFF</color>
+</resources>

@@ -1,0 +1,69 @@
+plugins {
+    id 'com.android.application'
+    id 'org.jetbrains.kotlin.android'
+    id 'com.chaquo.python'
+}
+
+android {
+    namespace 'com.webmedialive.library'
+    compileSdk 36
+
+    defaultConfig {
+        applicationId "com.webmedialive.library"
+        minSdk 26          // adaptive-icon floor; Chaquopy needs >=24
+        targetSdk 36
+        versionCode 4
+        versionName "3.1.0"
+
+        ndk {
+            // Device is arm64; x86_64 for emulators. (armeabi-v7a dropped to shrink build.)
+            abiFilters "arm64-v8a", "x86_64"
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    kotlinOptions {
+        jvmTarget = '17'
+    }
+    buildFeatures {
+        viewBinding true
+    }
+}
+
+// Chaquopy 17.x new DSL. Pure-Python wheels only (no NDK on this machine):
+// cryptography + psutil are intentionally omitted — the Python backend degrades
+// gracefully (plaintext settings, no CPU/RAM stats) when they are absent.
+chaquopy {
+    defaultConfig {
+        version "3.11"
+        buildPython "python"
+        pip {
+            install "flask"
+            install "werkzeug"
+            install "flask-socketio"
+            install "simple-websocket"
+        }
+    }
+}
+
+dependencies {
+    implementation 'androidx.core:core-ktx:1.13.1'
+    implementation 'androidx.appcompat:appcompat:1.7.0'
+    implementation 'com.google.android.material:material:1.12.0'
+    implementation 'androidx.constraintlayout:constraintlayout:2.1.4'
+    implementation 'androidx.lifecycle:lifecycle-service:2.8.4'
+    implementation 'androidx.documentfile:documentfile:1.0.1'
+
+    // JmDNS: advertises {random-id}.video-library.local over mDNS (see README §4).
+    implementation 'org.jmdns:jmdns:3.5.9'
+}
