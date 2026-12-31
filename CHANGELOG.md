@@ -6,6 +6,9 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ## [3.1.0] - 2026-12-31
 
 ### Added
+- **Signed release matrix**: custom release keystore (alias `awvl-release`) + `keystore.properties` (both gitignored, with a committed `.example`). `assembleRelease` now emits per-ABI APKs (armeabi-v7a / arm64-v8a / x86 / x86_64) **plus** a universal APK, each with a unique `versionCode` (51–54, universal 50) and descriptive filenames, with `CHECKSUMS.txt` (SHA-256 + MD5).
+- **GitHub Actions CI** (`.github/workflows/build.yml`): builds the release matrix on push to `main`, on `v*` tags, and on manual dispatch; on a `v*` tag it auto-attaches the APKs + checksums to the matching GitHub release. Falls back to unsigned/debug when the signing secrets are not set.
+- **Committed Gradle wrapper** (`gradlew`, `gradlew.bat`, `gradle-wrapper.jar`) so the repo builds self-contained in CI and on a fresh clone.
 - **Per-interface IP list** ("ON THIS DEVICE"): enumerates every active IPv4 across Wi-Fi, Mobile, VPN, Ethernet and bridge interfaces, each auto-labeled. **Tap to open** `http://<ip>:<port>`, **long-press to copy** the IP. Link-local (`169.254.*`) addresses are tagged; an empty state is shown when no network IP exists.
 - **Editable + regenerable mDNS name**: the random `{id}` part can be typed by hand or regenerated with the **New** button, always preserving the `{id}.video-library.local` format.
 - **Live mDNS URL indicator**: green when advertising is on, red when off; the URL is tappable to open and long-pressable to copy.

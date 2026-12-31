@@ -16,7 +16,7 @@ local.properties
 *.jks
 *.keystore
 keystore.properties
-keystore.properties.example
+!keystore.properties.example
 
 # Python
 __pycache__/

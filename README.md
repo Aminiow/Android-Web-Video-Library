@@ -64,6 +64,48 @@ echo "sdk.dir=/path/to/Android/sdk" > local.properties
 
 To enable encryption, add `cryptography` to the `chaquopy { ... pip { install ... } }` block in `app/build.gradle` and build with an NDK installed.
 
+### Release matrix
+
+```bash
+./gradlew :app:assembleRelease
+# APKs -> app/build/outputs/apk/release/
+```
+
+Release builds produce a per-ABI matrix plus a universal APK, each with a unique `versionCode`:
+
+| Artifact | ABI | versionCode |
+|----------|-----|-------------|
+| `…-v3.1.0-armeabi-v7a.apk` | armeabi-v7a | 51 |
+| `…-v3.1.0-x86.apk` | x86 | 52 |
+| `…-v3.1.0-x86_64.apk` | x86_64 | 53 |
+| `…-v3.1.0-arm64-v8a.apk` | arm64-v8a | 54 |
+| `…-v3.1.0-universal.apk` | all | 50 |
+
+**Most modern phones → `arm64-v8a`.** Unsure? Use **universal** (largest, works everywhere).
+
+## 🔑 Signing
+
+Release builds are signed with a **custom release keystore** (`release.keystore`, alias `awvl-release`). The keystore and `keystore.properties` are **gitignored and never committed**. To build signed releases yourself:
+
+1. Copy [`keystore.properties.example`](keystore.properties.example) to `keystore.properties`.
+2. Point it at your own keystore (generate one with `keytool`, see the example header).
+3. `./gradlew :app:assembleRelease`.
+
+If `keystore.properties` is absent, release builds fall back to **unsigned** (debug builds always work).
+
+> ⚠️ **Back up your keystore.** Losing it means you cannot publish upgrade installs that existing users can update. Keep `release.keystore` + `keystore.properties` somewhere safe.
+
+## 🤖 CI (GitHub Actions)
+
+[`.github/workflows/build.yml`](.github/workflows/build.yml) builds the release matrix on every push to `main`, on every `v*` tag, and on manual dispatch. On a `v*` tag it also attaches the APKs + `CHECKSUMS.txt` to that GitHub release.
+
+To get **signed** builds in CI, add these repository secrets:
+- `RELEASE_KEYSTORE_BASE64` — `base64 -w0 release.keystore`
+- `RELEASE_KEYSTORE_PASSWORD`
+- `RELEASE_KEY_ALIAS`
+
+> ⚠️ **Public-repo warning:** on a public repository, secrets are readable by anyone who can edit workflows (e.g. via a modified workflow on a fork PR if you enable that). If you don't want to expose the signing key to CI, leave the secrets unset — CI will still produce unsigned/debug-fallback APKs, and you sign locally.
+
 ## 📁 Project layout
 
 ```

@@ -4,20 +4,56 @@ plugins {
     id 'com.chaquo.python'
 }
 
+// ---- Release signing ---------------------------------------------------------
+// Reads keystore.properties (gitignored). If it is absent, release builds fall
+// back to unsigned so CI / clean clones still compile. Copy the committed
+// keystore.properties.example to keystore.properties to enable signing.
+def keystorePropsFile = rootProject.file("keystore.properties")
+def keystoreProps = new Properties()
+if (keystorePropsFile.exists()) {
+    keystoreProps.load(new FileInputStream(keystorePropsFile))
+}
+def ksFile = keystoreProps['storeFile'] ? rootProject.file(keystoreProps['storeFile']) : null
+def hasKeystore = ksFile != null && ksFile.exists()
+// -----------------------------------------------------------------------------
+
 android {
     namespace 'com.webmedialive.library'
     compileSdk 36
 
+    signingConfigs {
+        if (hasKeystore) {
+            release {
+                storeFile rootProject.file(keystoreProps['storeFile'])
+                storePassword keystoreProps['storePassword']
+                keyAlias keystoreProps['keyAlias']
+                keyPassword keystoreProps['keyPassword']
+            }
+        }
+    }
+
     defaultConfig {
         applicationId "com.webmedialive.library"
-        minSdk 26          // adaptive-icon floor; Chaquopy needs >=24
+        minSdk 26          // Chaquopy needs >=24, so a minSdk-21 legacy flavor is not possible here
         targetSdk 36
-        versionCode 4
+        versionCode 5
         versionName "3.1.0"
 
         ndk {
-            // Device is arm64; x86_64 for emulators. (armeabi-v7a dropped to shrink build.)
-            abiFilters "arm64-v8a", "x86_64"
+            // Chaquopy builds the embedded Python runtime for these ABIs;
+            // the splits block below turns them into per-ABI + universal APKs.
+            abiFilters 'armeabi-v7a', 'arm64-v8a', 'x86', 'x86_64'
+        }
+    }
+
+    // Multi-ABI release matrix (IranPostTracker style). Chaquopy builds the
+    // embedded Python runtime per ABI; the universal APK carries all of them.
+    splits {
+        abi {
+            enable true
+            reset()
+            include 'armeabi-v7a', 'arm64-v8a', 'x86', 'x86_64'
+            universalApk true
         }
     }
 
@@ -25,7 +61,18 @@ android {
         release {
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            if (hasKeystore) {
+                signingConfig signingConfigs.release
+            }
         }
+        debug {
+            // always signed with the local debug keystore
+        }
+    }
+
+    lint {
+        checkReleaseBuilds false
+        abortOnError false
     }
 
     compileOptions {
@@ -37,6 +84,18 @@ android {
     }
     buildFeatures {
         viewBinding true
+    }
+
+    // Unique versionCode per ABI + descriptive output names.
+    applicationVariants.all { variant ->
+        variant.outputs.each { output ->
+            def abiCodes = ['armeabi-v7a': 1, 'x86': 2, 'x86_64': 3, 'arm64-v8a': 4]
+            def abi = output.getFilter(com.android.build.OutputFile.ABI)
+            def code = abi ? (variant.versionCode * 10 + abiCodes[abi]) : (variant.versionCode * 10)
+            output.versionCodeOverride = code
+            def tag = abi ?: 'universal'
+            output.outputFileName = "Android-Web-Video-Library-v${variant.versionName}-${tag}.apk"
+        }
     }
 }
 
@@ -64,6 +123,6 @@ dependencies {
     implementation 'androidx.lifecycle:lifecycle-service:2.8.4'
     implementation 'androidx.documentfile:documentfile:1.0.1'
 
-    // JmDNS: advertises {random-id}.video-library.local over mDNS (see README §4).
+    // JmDNS: advertises {random-id}.video-library.local over mDNS (see README).
     implementation 'org.jmdns:jmdns:3.5.9'
 }

@@ -1,0 +1,18 @@
+# Normalize line endings so the Gradle wrapper works on Linux CI.
+* text=auto
+
+# Shell scripts must stay LF (CRLF breaks them on Linux/macOS runners).
+*.sh   text eol=lf
+gradlew text eol=lf
+
+# Windows batch keeps CRLF.
+*.bat  text eol=crlf
+*.cmd  text eol=crlf
+
+# Binary — never rewrite.
+*.apk      binary
+*.jar      binary
+*.keystore binary
+*.png      binary
+*.jpg      binary
+*.webp     binary

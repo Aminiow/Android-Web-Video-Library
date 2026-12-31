@@ -66,6 +66,38 @@ echo "sdk.dir=/path/to/Android/sdk" > local.properties
 
 برای فعال‌سازی رمزنگاری، `cryptography` را به بلوک `chaquopy { ... pip { install ... } }` در `app/build.gradle` اضافه کنید و با NDK نصب‌شده بیلد بگیرید.
 
+### ماتریس ریلیز
+
+با `./gradlew :app:assembleRelease` یک بیلد برای هر معماری به‌علاوه یک APK جهانی (universal) ساخته می‌شود و هر کدام `versionCode` یکتا دارد:
+
+| فایل | معماری | versionCode |
+|------|--------|-------------|
+| `…-v3.1.0-armeabi-v7a.apk` | armeabi-v7a | 51 |
+| `…-v3.1.0-x86.apk` | x86 | 52 |
+| `…-v3.1.0-x86_64.apk` | x86_64 | 53 |
+| `…-v3.1.0-arm64-v8a.apk` | arm64-v8a | 54 |
+| `…-v3.1.0-universal.apk` | همه | 50 |
+
+**بیشتر گوشی‌های جدید → `arm64-v8a`** (یعنی گوشی تست Xiaomi). اگر مطمئن نیستید، **universal** را بگیرید.
+
+## 🔑 امضا
+
+بیلدهای ریلیز با یک **keystore منتشر اختصاصی** (`release.keystore`، با نام کلید `awvl-release`) امضا می‌شوند. فایل‌های `release.keystore` و `keystore.properties` در **gitignore** هستند و هرگز کامیت نمی‌شوند. برای بیلد امضاشده:
+
+1. `keystore.properties.example` را به `keystore.properties` کپی کنید.
+2. آن را به keystore خود وصل کنید (با `keytool` بسازید).
+3. `./gradlew :app:assembleRelease`.
+
+اگر `keystore.properties` نباشد، بیلد ریلیز **بدون امضا** می‌شود (بیلد debug همیشه کار می‌کند).
+
+> ⚠️ **از keystore خود نسخه پشتیبان بگیرید.** اگر آن را از دست بدهید، کاربران فعلی نمی‌توانند نسخه‌های بعدی را به‌صورت آپدیت نصب کنند.
+
+## 🤖 CI (GitHub Actions)
+
+فایل `.github/workflows/build.yml` روی هر push به `main`، هر تگ `v*` و اجرا دستی، ماتریس ریلیز را می‌سازد؛ و روی تگ‌های `v*` فایل‌ها و `CHECKSUMS.txt` را به هم‌آن ریلیز GitHub اضافه می‌کند. برای بیلد **امضاشده** در CI، سه secret به مخزن اضافه کنید: `RELEASE_KEYSTORE_BASE64`، `RELEASE_KEYSTORE_PASSWORD`، `RELEASE_KEY_ALIAS`.
+
+> ⚠️ در مخزن **عمومی**، هر کسی که بتواند workflow را ویرایش کند می‌تواند به secretها دسترسی پیدا کند. اگر نمی‌خواهید کلید امضا در CI باشد، آن‌ها را تنظیم نکنید؛ CI بیلد بدون امضا تولید می‌کند و امضا را محلی انجام دهید.
+
 ## 📁 ساختار پروژه
 
 ```
