@@ -105,7 +105,7 @@ android {
 chaquopy {
     defaultConfig {
         version "3.11"
-        buildPython "python"
+        buildPython (project.findProperty('chaquopyBuildPython') ?: 'python')
         pip {
             install "flask"
             install "werkzeug"
