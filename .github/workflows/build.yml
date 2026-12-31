@@ -62,8 +62,9 @@ jobs:
       - name: Generate checksums
         run: |
           cd app/build/outputs/apk/release
-          sha256sum *.apk > ../../../../CHECKSUMS.txt
-          md5sum *.apk >> ../../../../CHECKSUMS.txt
+          sha256sum *.apk > CHECKSUMS.txt
+          md5sum *.apk >> CHECKSUMS.txt
+          cp CHECKSUMS.txt ../../../CHECKSUMS.txt
 
       - name: Upload APK artifacts
         uses: actions/upload-artifact@v4
@@ -76,7 +77,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: checksums-${{ github.ref_name }}
-          path: CHECKSUMS.txt
+          path: app/build/outputs/apk/release/CHECKSUMS.txt
 
       # On version tags, attach the APKs + checksums to the matching GitHub release.
       - name: Attach assets to release

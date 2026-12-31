@@ -40,3 +40,6 @@ Thumbs.db
 screen-*.png
 v2-running.png
 copytoast.png
+
+# CI-generated
+CHECKSUMS.txt
