@@ -64,7 +64,6 @@ jobs:
           cd app/build/outputs/apk/release
           sha256sum *.apk > CHECKSUMS.txt
           md5sum *.apk >> CHECKSUMS.txt
-          cp CHECKSUMS.txt ../../../CHECKSUMS.txt
 
       - name: Upload APK artifacts
         uses: actions/upload-artifact@v4
@@ -86,5 +85,5 @@ jobs:
         with:
           files: |
             app/build/outputs/apk/release/*.apk
-            CHECKSUMS.txt
+            app/build/outputs/apk/release/CHECKSUMS.txt
           fail_on_unmatched_files: true
