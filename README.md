@@ -4,9 +4,15 @@
 
 Turn your Android phone into a **secure, self-hosted video streaming server**. Point it at any folder of videos and it serves a polished, browser-based media library over your LAN — no cloud, no accounts, no uploads. The whole backend is Python (Flask + Socket.IO) embedded in the app via [Chaquopy](https://chaquo.com/chaquopy/), so it runs entirely on the device.
 
-<p align="center"><em>GPL-3.0 · Android 8.0+ · version 4.0.6</em></p>
+<p align="center"><em>GPL-3.0 · Android 8.0+ · version 4.0.8</em></p>
 
-## ✨ What's new in 4.0.6
+## ✨ What's new in 4.0.8
+
+- **Phone-created admins are now reliably protected from deletion on existing installs.** An admin seeded before the `local` flag existed could previously still show a Delete button (and be deleted) from the web admin panel; the admin configured on the phone (Settings > Admin username) is now always protected, regardless of when it was created.
+- **Pending-admin "expired" state now displays before removal.** When a pending admin request expires, the in-app approvals card shows **"This approval has expired"** for a few seconds and then removes the row, instead of the row vanishing immediately; the pending list is also now resilient to transient poll errors (a failed refresh no longer wipes the visible list).
+
+<details>
+<summary>Also new in 4.0.6</summary>
 
 - **Copyable full token text.** The admin **Tokens** tab now shows the complete token (not truncated) with a one-tap **Copy** button.
 - **Token size in MB + per-token file limit.** Issue tokens by max size (MB) and a max number of files; the tab shows live usage — files used / limit, MB used / limit, and time left.
@@ -16,6 +22,8 @@ Turn your Android phone into a **secure, self-hosted video streaming server**. P
 - **Pending-admin countdown.** The in-app approvals card ticks down each second; when a request expires it shows **"This approval has expired"** for 5 seconds, then is removed from the list.
 - **Phone-created admins are protected** — an admin created on the phone cannot be deleted from the web admin panel (shown as **"(protected)"**).
 - **CPU / RAM as clean integer percentages** (e.g. "53%") instead of long floats, on the admin dashboard and live stats.
+
+</details>
 
 <details>
 <summary>Earlier highlights (4.0.2 – 4.0.5)</summary>
@@ -107,11 +115,11 @@ Release builds produce a per-ABI matrix plus a universal APK:
 
 | Artifact | ABI | On-device ffmpeg (track switching) |
 |----------|-----|------------------------------------|
-| `…-v4.0.6-arm64-v8a.apk` | arm64-v8a | ✅ Yes |
-| `…-v4.0.6-x86_64.apk` | x86_64 | ✅ Yes |
-| `…-v4.0.6-armeabi-v7a.apk` | armeabi-v7a | ❌ Streams only (no track switching) |
-| `…-v4.0.6-x86.apk` | x86 | ❌ Streams only (no track switching) |
-| `…-v4.0.6-universal.apk` | all | ✅ On arm64-v8a / x86_64 devices |
+| `…-v4.0.8-arm64-v8a.apk` | arm64-v8a | ✅ Yes |
+| `…-v4.0.8-x86_64.apk` | x86_64 | ✅ Yes |
+| `…-v4.0.8-armeabi-v7a.apk` | armeabi-v7a | ❌ Streams only (no track switching) |
+| `…-v4.0.8-x86.apk` | x86 | ❌ Streams only (no track switching) |
+| `…-v4.0.8-universal.apk` | all | ✅ On arm64-v8a / x86_64 devices |
 
 **Most modern phones → `arm64-v8a`.** Unsure? Use **universal** (largest, works everywhere). The release `versionCode` is **5**.
 

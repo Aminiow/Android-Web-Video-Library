@@ -86,7 +86,7 @@ class HomeFragment : Fragment() {
                 while (isActive) {
                     if (ServerRuntime.status.value == ServerRuntime.Status.RUNNING) {
                         val list = withContext(Dispatchers.IO) { fetchPendingAdmins() }
-                        reconcilePending(list)
+                        if (list != null) reconcilePending(list)
                     } else {
                         _b?.cardPendingAdmins?.visibility = View.GONE
                         rows.clear()
@@ -175,11 +175,19 @@ class HomeFragment : Fragment() {
         val binding = _b ?: return
         val serverMap = serverList.associateBy { it.username }
 
-        val usernamesToRemove = rows.keys.filter { it !in serverMap && rows[it]!!.expiredAtMs == 0L }
-        for (u in usernamesToRemove) {
-            val row = rows.remove(u) ?: continue
-            binding.llPendingAdmins.removeView(row.binding.root)
-            notifiedUsers.remove(u)
+        // Rows no longer reported by the server that we did NOT just approve/deny
+        // (those are removed synchronously by removeRowLocally) are treated as
+        // EXPIRED: enter the 5s "expired" grace; the per-second ticker removes them.
+        for (u in rows.keys.toList()) {
+            if (u !in serverMap) {
+                val row = rows[u] ?: continue
+                if (row.expiredAtMs == 0L) {
+                    row.expiredAtMs = System.currentTimeMillis()
+                    row.binding.tvPaMeta.text = getString(R.string.pa_expired)
+                    row.binding.btnPaApprove.isEnabled = false
+                    row.binding.btnPaDeny.isEnabled = false
+                }
+            }
         }
 
         for (pa in serverList) {
@@ -373,10 +381,10 @@ class HomeFragment : Fragment() {
             null
         }
 
-    private fun fetchPendingAdmins(): List<PendingAdmin> {
-        val mod = serverModule() ?: return emptyList()
+    private fun fetchPendingAdmins(): List<PendingAdmin>? {
+        val mod = serverModule() ?: return null
         return try {
-            val js = mod.callAttr("list_pending_admins_json")?.toString() ?: return emptyList()
+            val js = mod.callAttr("list_pending_admins_json")?.toString() ?: return null
             val arr = org.json.JSONArray(js)
             val out = ArrayList<PendingAdmin>()
             for (i in 0 until arr.length()) {
@@ -394,7 +402,7 @@ class HomeFragment : Fragment() {
             }
             out
         } catch (_: Throwable) {
-            emptyList()
+            null
         }
     }
 
@@ -444,7 +452,7 @@ class HomeFragment : Fragment() {
     private fun refreshPendingNow() {
         viewLifecycleOwner.lifecycleScope.launch {
             val list = withContext(Dispatchers.IO) { fetchPendingAdmins() }
-            reconcilePending(list)
+            if (list != null) reconcilePending(list)
         }
     }
 

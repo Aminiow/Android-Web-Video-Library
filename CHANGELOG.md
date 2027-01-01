@@ -3,6 +3,12 @@
 All notable changes to **Android Web Video Library** are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/).
 
+## [4.0.8] - 2027-01-01
+
+### Fixed
+- **Phone-created admins are now reliably protected from deletion on existing installs.** Previously an admin that was seeded before the `local` flag existed could still show a Delete button (and be deleted) from the web admin panel. The admin configured on the phone (Settings > Admin username) is now always protected, regardless of when it was created.
+- **Pending-admin "expired" state now displays before removal.** When a pending admin request expires, the in-app approvals card shows "This approval has expired" for a few seconds and then removes the row, instead of the row vanishing immediately. The pending list is also now resilient to transient poll errors (a failed refresh no longer wipes the visible list).
+
 ## [4.0.6] - 2027-01-01
 
 ### Added
@@ -108,6 +114,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ### Added
 - Baseline port of the stable `web_media_live_3.5.3` engine to an Android foreground service: video scanning, ffprobe track detection, WebVTT extraction, HTTP Range streaming, and the browser player.
 
+[4.0.8]: https://github.com/Aminiow/Android-Web-Video-Library/releases/tag/v4.0.8
 [4.0.6]: https://github.com/Aminiow/Android-Web-Video-Library/releases/tag/v4.0.6
 [4.0.5]: https://github.com/Aminiow/Android-Web-Video-Library/releases/tag/v4.0.5
 [4.0.4]: https://github.com/Aminiow/Android-Web-Video-Library/releases/tag/v4.0.4

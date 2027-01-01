@@ -291,8 +291,13 @@ class AdminManager:
     def has_permission(self, username, perm):
         return bool(self.admins.get(username, {}).get("permissions", {}).get(perm))
 
+    def _owner_admin(self):
+        # The admin configured on the phone (Settings > Admin username) is always
+        # protected, even for installs seeded before the `local` flag existed.
+        return (config.CFG.get("admin_user") or "admin").strip()
+
     def delete_admin(self, username):
-        if self.admins.get(username, {}).get("local"):
+        if self.admins.get(username, {}).get("local") or username == self._owner_admin():
             return False, "This admin was created on the phone and cannot be deleted here"
         if len(self.admins) <= 1:
             return False, "Cannot delete the last admin"
@@ -301,10 +306,14 @@ class AdminManager:
         return True, "Deleted"
 
     def is_protected(self, username):
-        return bool(self.admins.get(username, {}).get("local"))
+        return bool(self.admins.get(username, {}).get("local")) or username == self._owner_admin()
 
     def protected_admins(self):
-        return [u for u, rec in self.admins.items() if rec.get("local")]
+        out = [u for u, rec in self.admins.items() if rec.get("local")]
+        owner = self._owner_admin()
+        if owner and owner not in out:
+            out.append(owner)
+        return out
 
     def seed_from_cfg(self):
         """Create/reset the admin from cfg on first run (V4 §5). Returns True if
