@@ -3,6 +3,11 @@
 All notable changes to **Android Web Video Library** are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/).
 
+## [4.0.9] - 2027-01-01
+
+### Changed
+- **On-device audio/subtitle track switching + WebVTT extraction now work on ALL ABIs.** The bundled ffmpeg-kit was switched to the **full-gpl (FFmpeg 6.0 LTS)** AAR that carries native libs for **arm64-v8a, armeabi-v7a, x86, and x86_64**. Previously only arm64-v8a and x86_64 had ffmpeg-kit native libs, so armeabi-v7a and x86 builds streamed video but fell back to direct streaming without track switching/subtitle extraction. That limitation is now removed — every release APK (and the universal APK) supports full multi-track audio selection and embedded/sidecar subtitle extraction on-device.
+
 ## [4.0.8] - 2027-01-01
 
 ### Fixed
@@ -114,6 +119,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ### Added
 - Baseline port of the stable `web_media_live_3.5.3` engine to an Android foreground service: video scanning, ffprobe track detection, WebVTT extraction, HTTP Range streaming, and the browser player.
 
+[4.0.9]: https://github.com/Aminiow/Android-Web-Video-Library/releases/tag/v4.0.9
 [4.0.8]: https://github.com/Aminiow/Android-Web-Video-Library/releases/tag/v4.0.8
 [4.0.6]: https://github.com/Aminiow/Android-Web-Video-Library/releases/tag/v4.0.6
 [4.0.5]: https://github.com/Aminiow/Android-Web-Video-Library/releases/tag/v4.0.5

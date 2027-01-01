@@ -4,12 +4,19 @@
 
 Turn your Android phone into a **secure, self-hosted video streaming server**. Point it at any folder of videos and it serves a polished, browser-based media library over your LAN — no cloud, no accounts, no uploads. The whole backend is Python (Flask + Socket.IO) embedded in the app via [Chaquopy](https://chaquo.com/chaquopy/), so it runs entirely on the device.
 
-<p align="center"><em>GPL-3.0 · Android 8.0+ · version 4.0.8</em></p>
+<p align="center"><em>GPL-3.0 · Android 8.0+ · version 4.0.9</em></p>
 
-## ✨ What's new in 4.0.8
+## ✨ What's new in 4.0.9
+
+- **On-device audio/subtitle track switching + WebVTT extraction now work on ALL ABIs.** The bundled ffmpeg-kit was switched to the **full-gpl (FFmpeg 6.0 LTS)** AAR that carries native libs for **arm64-v8a, armeabi-v7a, x86, and x86_64**. Previously only arm64-v8a and x86_64 had ffmpeg-kit native libs, so armeabi-v7a and x86 builds streamed video but fell back to direct streaming without track switching/subtitle extraction. That limitation is now removed — every release APK (and the universal APK) supports full multi-track audio selection and embedded/sidecar subtitle extraction on-device.
+
+<details>
+<summary>Also new in 4.0.8</summary>
 
 - **Phone-created admins are now reliably protected from deletion on existing installs.** An admin seeded before the `local` flag existed could previously still show a Delete button (and be deleted) from the web admin panel; the admin configured on the phone (Settings > Admin username) is now always protected, regardless of when it was created.
 - **Pending-admin "expired" state now displays before removal.** When a pending admin request expires, the in-app approvals card shows **"This approval has expired"** for a few seconds and then removes the row, instead of the row vanishing immediately; the pending list is also now resilient to transient poll errors (a failed refresh no longer wipes the visible list).
+
+</details>
 
 <details>
 <summary>Also new in 4.0.6</summary>
@@ -54,7 +61,7 @@ Turn your Android phone into a **secure, self-hosted video streaming server**. P
 - **Three exposure modes** — device-only (`127.0.0.1`), LAN (`0.0.0.0`), or Internet (via your own tunnel — see below).
 - **Per-interface IP list** — every active IP (Wi-Fi, Mobile, VPN, Ethernet…) is shown with a label. **Tap to open**, **long-press to copy**.
 - **Adaptive streaming** — HTTP `Range` requests (206 Partial Content) so playback seeks instantly and works on TVs and phones.
-- **Multi-track support** — ffmpeg-kit based audio/subtitle track switching and WebVTT extraction on-device (arm64-v8a / x86_64), plus sidecar subtitle files on every ABI.
+- **Multi-track support** — ffmpeg-kit based audio/subtitle track switching and WebVTT extraction on-device (all ABIs: arm64-v8a / armeabi-v7a / x86 / x86_64), plus sidecar subtitle files on every ABI.
 - **Two web UIs** — Legacy (default, TV/old-browser friendly) and Modern glassmorphism; both based on the 3.5.3 design, switchable via `?mode=` or a cookie.
 - **Legacy-TV mode** — user-agent fingerprinting + H.264-only gating for old smart TVs.
 - **Admin panel** — PBKDF2-SHA256 login, roles/permissions, per-IP and per-user blocking, activity tracking, live stats, cache clearing.
@@ -68,7 +75,7 @@ Turn your Android phone into a **secure, self-hosted video streaming server**. P
 ## 📱 Requirements
 
 - Android **8.0 (API 26)** or newer.
-- Any of the shipped ABIs: **arm64-v8a**, **armeabi-v7a**, **x86**, **x86_64**, or **universal**. On-device ffmpeg track switching needs **arm64-v8a** or **x86_64**.
+- Any of the shipped ABIs: **arm64-v8a**, **armeabi-v7a**, **x86**, **x86_64**, or **universal**. On-device ffmpeg track switching works on **all four ABIs** (and the universal APK).
 - Storage access: grant **All-files access** so the app can read your video folders (Android scoped storage otherwise hides external paths).
 
 ## 🚀 Getting started
@@ -115,11 +122,11 @@ Release builds produce a per-ABI matrix plus a universal APK:
 
 | Artifact | ABI | On-device ffmpeg (track switching) |
 |----------|-----|------------------------------------|
-| `…-v4.0.8-arm64-v8a.apk` | arm64-v8a | ✅ Yes |
-| `…-v4.0.8-x86_64.apk` | x86_64 | ✅ Yes |
-| `…-v4.0.8-armeabi-v7a.apk` | armeabi-v7a | ❌ Streams only (no track switching) |
-| `…-v4.0.8-x86.apk` | x86 | ❌ Streams only (no track switching) |
-| `…-v4.0.8-universal.apk` | all | ✅ On arm64-v8a / x86_64 devices |
+| `…-v4.0.9-arm64-v8a.apk` | arm64-v8a | ✅ Yes |
+| `…-v4.0.9-armeabi-v7a.apk` | armeabi-v7a | ✅ Yes |
+| `…-v4.0.9-x86.apk` | x86 | ✅ Yes |
+| `…-v4.0.9-x86_64.apk` | x86_64 | ✅ Yes |
+| `…-v4.0.9-universal.apk` | all | ✅ Yes (all ABIs) |
 
 **Most modern phones → `arm64-v8a`.** Unsure? Use **universal** (largest, works everywhere). The release `versionCode` is **5**.
 
@@ -156,7 +163,7 @@ app/src/main/res/                             Material 3 DayNight resources
 
 ## ⚠️ Known limitations
 
-- **ffmpeg-kit ABIs:** on-device audio/subtitle track switching needs **arm64-v8a** or **x86_64**; armeabi-v7a and x86 builds fall back to direct streaming without it.
+- **ffmpeg-kit ABIs:** as of 4.0.9 the bundled **full-gpl** ffmpeg-kit carries native libs for **arm64-v8a, armeabi-v7a, x86 and x86_64**, so on-device audio/subtitle track switching works on **all four ABIs** (and the universal APK — which is the largest download).
 - **Internet exposure** requires an external tunnel.
 - Google Fonts load only when the viewer has internet; otherwise the UI falls back to system fonts.
 
