@@ -43,6 +43,18 @@
     <string name="err_no_folder">ابتدا یک پوشه ویدیو انتخاب کنید</string>
     <string name="err_weak_password">برای ایمن‌سازی سرور یک رمز مدیر (حداقل ۶ نویسه) تنظیم کنید</string>
     <string name="err_tree_path">استفاده از این پوشه ممکن است به دسترسی «همه فایل‌ها» نیاز داشته باشد (راهنما را ببینید)</string>
+    <string name="pending_admins_title">درخواست‌های مدیریت در انتظار تأیید</string>
+    <string name="pa_approve">تأیید</string>
+    <string name="pa_deny">رد</string>
+    <string name="pa_expires">انقضا تا %1$d ثانیه</string>
+    <string name="pa_from">از %1$s</string>
+    <string name="pa_role">نقش: %1$s</string>
+    <string name="pa_approved">مدیر تأیید شد</string>
+    <string name="pa_denied">درخواست مدیر رد شد</string>
+    <string name="pa_none">درخواست در انتظاری نیست</string>
+    <string name="pa_expired">این تأییدیه منقضی شده است</string>
+    <string name="notif_pending_title">درخواست مدیر جدید</string>
+    <string name="notif_pending_text">برای تأیید یا رد باز کنید: %1$s</string>
 
     <!-- Library -->
     <string name="lib_need_server">برای مرور، سرور را شروع کنید</string>
@@ -108,6 +120,8 @@
     <string name="ui_hint">شکل صفحات وب را در دستگاه‌های متصل انتخاب کنید. در شروع بعدی اعمال می‌شود.</string>
     <string name="group_server">سرور</string>
     <string name="port_label">پورت</string>
+    <string name="port_value">پورت: %1$d</string>
+    <string name="port_listening">پورت: %1$d · در حال گوش‌دادن</string>
     <string name="port_random">تصادفی</string>
     <string name="port_random_toast">پورت آزاد %1$d انتخاب شد</string>
     <string name="port_in_use">پورت %1$d در حال استفاده است</string>

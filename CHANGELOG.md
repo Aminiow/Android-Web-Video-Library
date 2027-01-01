@@ -3,6 +3,47 @@
 All notable changes to **Android Web Video Library** are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/).
 
+## [4.0.6] - 2027-01-01
+
+### Added
+- **Copyable full token text.** The admin **Tokens** tab now shows the complete token (not truncated) with a one-tap **Copy** button.
+- **Token size in MB + per-token file limit.** Tokens can be issued by maximum size in MB and a maximum number of files; the tab shows live usage (files used / limit, MB used / limit, time left).
+- **Auto-revoke on completion.** An upload token is revoked automatically once the uploader finishes sending their file(s); it still also expires on the admin-set interval.
+- **Upload page token flow.** A token entry box with a **Verify** action shows the token's limits/details, then multi-file selection with a live per-file 0–100% upload progress bar (Legacy + Modern).
+- **Silent phone notification on a new admin request.** When someone creates an admin from the web, the app posts a silent (no-sound) notification so the owner can approve or reject.
+- **Pending-admin countdown.** The in-app approvals card ticks down each second; when a request expires it shows "This approval has expired" for 5 seconds, then is removed from the list.
+- **Back to top** and **Back to selected** buttons in both web UIs.
+
+### Changed
+- **CPU / RAM shown as clean integer percentages** (e.g. "53%") instead of long floats, on the admin dashboard and live stats.
+- **Phone-created admins are protected** — an admin created on the phone cannot be deleted from the web admin panel (shown as "(protected)").
+
+## [4.0.5] - 2027-01-01
+
+### Added
+- **New-admin phone approval.** Creating a new admin now requires **approval on the phone** with a configurable timeout (default 120s); the web "create admin" queues a pending request instead of activating immediately.
+- Admin **Tokens** tab: optional custom token value plus a **Generate random** button.
+- Admin **Users** tab: a per-user **Block** button (unblocking stays only in the IP-list tab).
+
+## [4.0.4] - 2027-01-01
+
+### Fixed
+- Bug fixes for the pending-admin bridge.
+
+## [4.0.3] - 2027-01-01
+
+### Added
+- The active **port is shown on the Android Home screen**, with a "listening" indicator when the server is running.
+- The Modern UI gained the same **sticky-bar hide** and **stretch/fullscreen** player controls as Legacy.
+
+### Changed
+- The Modern web UI library list is now **one item per row**.
+
+## [4.0.2] - 2027-01-01
+
+### Fixed
+- The **Modern view is now a real route** (`/modern` and `/legacy`), and the Android "Web UI style" setting actually reaches the server (previously the view was stuck on Legacy).
+
 ## [4.0.1] - 2027-01-01
 
 ### Added
@@ -67,5 +108,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ### Added
 - Baseline port of the stable `web_media_live_3.5.3` engine to an Android foreground service: video scanning, ffprobe track detection, WebVTT extraction, HTTP Range streaming, and the browser player.
 
+[4.0.6]: https://github.com/Aminiow/Android-Web-Video-Library/releases/tag/v4.0.6
+[4.0.5]: https://github.com/Aminiow/Android-Web-Video-Library/releases/tag/v4.0.5
+[4.0.4]: https://github.com/Aminiow/Android-Web-Video-Library/releases/tag/v4.0.4
+[4.0.3]: https://github.com/Aminiow/Android-Web-Video-Library/releases/tag/v4.0.3
+[4.0.2]: https://github.com/Aminiow/Android-Web-Video-Library/releases/tag/v4.0.2
 [4.0.1]: https://github.com/Aminiow/Android-Web-Video-Library/releases/tag/v4.0.1
 [3.1.0]: https://github.com/Aminiow/Android-Web-Video-Library/releases/tag/v3.1.0

@@ -43,6 +43,18 @@
     <string name="err_no_folder">Choose a video folder first</string>
     <string name="err_weak_password">Set an admin password (6+ characters) to secure the server</string>
     <string name="err_tree_path">Using this folder may need All-files access (see Help)</string>
+    <string name="pending_admins_title">Pending admin approvals</string>
+    <string name="pa_approve">Approve</string>
+    <string name="pa_deny">Deny</string>
+    <string name="pa_expires">Expires in %1$d s</string>
+    <string name="pa_from">from %1$s</string>
+    <string name="pa_role">Role: %1$s</string>
+    <string name="pa_approved">Admin approved</string>
+    <string name="pa_denied">Admin request denied</string>
+    <string name="pa_none">No pending requests</string>
+    <string name="pa_expired">This approval has expired</string>
+    <string name="notif_pending_title">New admin request</string>
+    <string name="notif_pending_text">Open Video Library to approve or reject: %1$s</string>
 
     <!-- Library -->
     <string name="lib_need_server">Start the server to browse</string>
@@ -108,6 +120,8 @@
     <string name="ui_hint">Choose how the web pages look on connected devices. Applies on the next start.</string>
     <string name="group_server">Server</string>
     <string name="port_label">Port</string>
+    <string name="port_value">Port: %1$d</string>
+    <string name="port_listening">Port: %1$d · listening</string>
     <string name="port_random">Random</string>
     <string name="port_random_toast">Chose available port %1$d</string>
     <string name="port_in_use">Port %1$d is already in use</string>

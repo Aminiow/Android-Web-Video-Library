@@ -68,7 +68,7 @@ label{color:var(--fg-dim);font-size:.82rem;font-weight:600}
 .panel{background:var(--glass);border:1px solid var(--stroke);border-radius:var(--r-lg);padding:var(--sp);
   box-shadow:var(--shadow),var(--inner);margin-bottom:18px}
 .panel h3{font-size:.82rem;text-transform:uppercase;letter-spacing:.09em;color:var(--fg-dim);margin-bottom:14px;font-weight:700}
-.vlist{list-style:none;display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+.vlist{list-style:none;display:grid;grid-template-columns:1fr;gap:12px}
 .vrow{display:flex;align-items:center;gap:14px;padding:14px 18px;border-radius:var(--r-md);background:var(--glass);
   border:1px solid var(--stroke);color:var(--fg);transition:var(--dur) var(--ease)}
 .vrow:hover{transform:translateY(-2px);border-color:var(--stroke-2);background:var(--glass-2)}
@@ -252,7 +252,7 @@ _INDEX = r"""<!DOCTYPE html><html lang="en" data-theme="dark"><head><title>Video
 {% if files %}
 <ul class="vlist" id="video-list">
 {% for it in files %}
-  <li><a class="vrow searchable{% if it.name==selected_video %} playing{% endif %}" data-name="{{ it.name.lower() }}" href="/?q={{ query }}&play={{ it.name|urlencode }}&sort={{ sort_by }}&dir={{ sort_dir }}&page={{ page }}#player">
+  <li><a class="vrow searchable{% if it.name==selected_video %} playing{% endif %}"{% if it.name==selected_video %} id="selected-video"{% endif %} data-name="{{ it.name.lower() }}" href="/?q={{ query }}&play={{ it.name|urlencode }}&sort={{ sort_by }}&dir={{ sort_dir }}&page={{ page }}#player">
     <span class="thumb"><svg class="ic"><use href="#i-film"/></svg></span>
     <span class="name">{{ it.name }}</span><span class="meta">{{ it.size }}</span></a></li>
 {% endfor %}</ul>
@@ -280,8 +280,15 @@ _INDEX = r"""<!DOCTYPE html><html lang="en" data-theme="dark"><head><title>Video
       <select id="subtitle-select"><option value="none">None</option>
         {% for t in subtitle_tracks %}<option value="{{ t.index }}" {% if subtitle_param==t.index %}selected{% endif %} data-kind="{{ t.content_kind }}">{{ t.title }}{% if t.language!='und' %} ({{ t.language }}){% endif %}</option>{% endfor %}
         {% for e in external_subs %}<option value="ext:{{ e.name }}">{{ e.name }} (file)</option>{% endfor %}</select></div>
-    <div class="ctl"><span id="quality-badge" class="badge">-</span></div></div>
-  <div class="warn" id="subtitle-warning"></div></div>
+    <div class="ctl"><span id="quality-badge" class="badge">-</span></div>
+    <div class="ctl"><button class="btn ghost sm" type="button" onclick="wmlToggleStretch()"><svg class="ic"><use href="#i-expand"/></svg> Stretch / Fullscreen</button></div>
+    <div class="ctl"><button class="btn ghost sm" type="button" onclick="wmlHideBar()"><svg class="ic"><use href="#i-eye-off"/></svg> Hide bar</button></div></div>
+  <div class="warn" id="subtitle-warning"></div>
+  <p style="color:var(--fg-faint);font-size:.85rem;margin-top:10px">Subtitles are rendered server-side from the selected track, and also exposed to the player as a native track when the browser supports it.</p>
+  <div class="pl-controls" style="margin-top:12px">
+    <div class="ctl"><button class="btn ghost sm" type="button" onclick="window.scrollTo({top:0,behavior:'smooth'})"><svg class="ic"><use href="#i-home"/></svg> Back to top</button></div>
+    <div class="ctl"><button class="btn ghost sm" type="button" onclick="var e=document.getElementById('selected-video'); if(e){e.scrollIntoView({behavior:'smooth'})}"><svg class="ic"><use href="#i-film"/></svg> Back to selected</button></div>
+  </div></div>
 %%PLAYERJS%%
 {% endif %}
 {% else %}
@@ -309,15 +316,70 @@ _UPLOAD = r"""<!DOCTYPE html><html lang="en" data-theme="dark"><head><title>Uplo
 <div class="panel"><h3>Add media</h3>
   {% if message %}<div class="note">{{ message }}</div>{% endif %}
   {% if saved %}<div class="note" style="color:var(--ok);border-color:var(--ok)">Uploaded: {% for s in saved %}<code>{{ s }}</code> {% endfor %}</div>{% endif %}
-  <form method="POST" enctype="multipart/form-data" action="/upload">
+  <div class="field" style="margin-bottom:14px"><label>Upload token</label>
+    <div style="display:flex;gap:10px;flex-wrap:wrap">
+      <input id="tok" placeholder="Enter upload token" value="{{ token or '' }}" autocomplete="off" style="flex:1;min-width:200px">
+      <button class="btn ghost" type="button" onclick="verifyToken()"><svg class="ic"><use href="#i-shield"/></svg> Verify token</button>
+    </div></div>
+  <div id="tdetail" class="panel" style="display:none;margin-bottom:14px"></div>
+  <form id="upform" method="POST" enctype="multipart/form-data" action="/upload">
     <input type="hidden" name="token" value="{{ token or '' }}">
     <label class="check" style="border-style:dashed;padding:30px;flex-direction:column;gap:10px">
       <svg class="ic" style="width:2rem;height:2rem"><use href="#i-upload"/></svg>
       <span>Choose video files</span>
-      <input type="file" name="files" multiple accept="video/*,.mkv,.mp4,.webm,.m4v" style="border:none;background:none;padding:0"></label>
-    <div style="margin-top:16px"><button class="btn" type="submit"><svg class="ic"><use href="#i-upload"/></svg> Upload</button></div></form>
+      <input type="file" id="files" name="files" multiple accept="video/*,.mkv,.mp4,.webm,.m4v" style="border:none;background:none;padding:0"></label>
+    <div style="margin-top:16px"><button class="btn" type="submit" id="upbtn"><svg class="ic"><use href="#i-upload"/></svg> Upload</button></div></form>
+  <div id="prog" style="margin-top:14px;font-family:ui-monospace,monospace;font-size:.85rem"></div>
   <p style="color:var(--fg-faint);font-size:.85rem;margin-top:12px">Admin uploads only, unless a valid temporary token is supplied.</p>
-</div></div></body></html>"""
+</div>
+<script>
+function verifyToken(){
+  var tok=(document.getElementById('tok').value||'').trim();
+  var box=document.getElementById('tdetail');box.style.display='block';
+  if(!tok){box.innerHTML='<span class="pill off">no token</span>';return;}
+  box.innerHTML='Checking...';
+  fetch('/api/upload-token/verify?token='+encodeURIComponent(tok)).then(r=>r.json()).then(function(d){
+    if(d.valid){
+      box.innerHTML='<span class="pill on">valid</span> '+
+        '<span class="badge">files left: '+(d.files_left!=null?d.files_left:(d.max_files-d.files_used))+'</span> '+
+        '<span class="badge">MB left: '+(d.remaining_mb!=null?d.remaining_mb:'-')+'/'+(d.max_mb!=null?d.max_mb:'-')+' MB</span> '+
+        '<span class="badge">expires in '+(d.expires_in!=null?d.expires_in:'-')+'s</span> '+
+        (d.dest?'<span class="badge">dest: '+d.dest+'</span>':'');
+    }else{
+      box.innerHTML='<span class="pill off">invalid</span> <span style="color:var(--fg-dim)">'+(d.reason||'unknown')+'</span>';
+    }
+  }).catch(function(){box.innerHTML='<span class="pill off">verify failed</span>';});
+}
+function uploadWithProgress(){
+  var tok=(document.getElementById('tok').value||'').trim();
+  var input=document.getElementById('files');
+  var files=Array.prototype.slice.call(input.files||[]);
+  if(!files.length)return false;
+  var prog=document.getElementById('prog');prog.innerHTML='';
+  var btn=document.getElementById('upbtn');btn.disabled=true;
+  function next(i){
+    if(i>=files.length){prog.insertAdjacentHTML('beforeend','<div style="color:var(--ok);margin-top:8px">Upload complete (token revoked)</div>');btn.disabled=false;return;}
+    var f=files[i];
+    var line=document.createElement('div');line.textContent=f.name+' — 0%';prog.appendChild(line);
+    var fd=new FormData();fd.append('token',tok);fd.append('files',f,f.name);
+    var xhr=new XMLHttpRequest();
+    xhr.open('POST','/upload',true);
+    xhr.upload.onprogress=function(e){if(e.lengthComputable){line.textContent=f.name+' — '+Math.round(e.loaded*100/e.total)+'%';}};
+    xhr.onload=function(){if(!e_ok(xhr.status)){line.textContent=f.name+' — failed ('+xhr.status+')';}line.style.color=e_ok(xhr.status)?'var(--ok)':'var(--err)';next(i+1);};
+    xhr.onerror=function(){line.textContent=f.name+' — error';next(i+1);};
+    xhr.send(fd);
+  }
+  function e_ok(s){return s>=200&&s<400;}
+  next(0);
+  return true;
+}
+document.getElementById('upform').addEventListener('submit',function(ev){
+  var tok=(document.getElementById('tok').value||'').trim();
+  var input=document.getElementById('files');
+  if(tok&&input&&input.files&&input.files.length){ev.preventDefault();uploadWithProgress();}
+});
+</script>
+</div></body></html>"""
 
 
 def render_upload(ctx):
@@ -376,8 +438,8 @@ _ADMIN = r"""<!DOCTYPE html><html lang="en" data-theme="dark"><head><title>Admin
 <div class="grid">
   <div class="stat"><b id="au">{{ stats.active_users }}</b><small>Active users</small></div>
   <div class="stat"><b>{{ stats.videos }}</b><small>Videos</small></div>
-  <div class="stat"><b id="cpu">{{ stats.cpu_percent if stats.cpu_percent is not none else '-' }}</b><small>CPU %</small></div>
-  <div class="stat"><b id="ram">{{ stats.ram_percent if stats.ram_percent is not none else '-' }}</b><small>RAM %</small></div></div>
+  <div class="stat"><b id="cpu">{{ (stats.cpu_percent|round|int) if stats.cpu_percent is not none else '-' }}%</b><small>CPU %</small></div>
+  <div class="stat"><b id="ram">{{ (stats.ram_percent|round|int) if stats.ram_percent is not none else '-' }}%</b><small>RAM %</small></div></div>
 <div class="panel"><h3>LAN URLs</h3><p>{% for ip in stats.ips %}<code>http://{{ ip }}:{{ port }}</code> {% else %}<span style="color:var(--fg-faint)">none</span>{% endfor %}</p></div>
 <div class="panel"><h3>Actions</h3><div style="display:flex;gap:10px;flex-wrap:wrap">
   <form method="POST" action="/admin"><button class="btn ghost sm" name="clear_cache" value="1">Clear caches</button></form>
@@ -385,8 +447,8 @@ _ADMIN = r"""<!DOCTYPE html><html lang="en" data-theme="dark"><head><title>Admin
   <form method="POST" action="/admin"><button class="btn danger sm" name="logout" value="1">Logout</button></form></div></div>
 {% endif %}
 {% if tab=='users' %}
-<div class="panel"><h3>Active users ({{ users|length }})</h3><table><tr><th>User</th><th>IP</th><th>Last seen</th><th>State</th></tr>
-  {% for u in users %}<tr><td><code>{{ u.id }}</code></td><td>{{ u.ip }}</td><td>{{ u.last }}</td><td>{% if u.blocked %}<span class="pill off">blocked</span>{% else %}<span class="pill on">active</span>{% endif %}</td></tr>{% else %}<tr><td colspan="4">none</td></tr>{% endfor %}</table></div>
+<div class="panel"><h3>Active users ({{ users|length }})</h3><table><tr><th>User</th><th>IP</th><th>Last seen</th><th>State</th><th>Action</th></tr>
+  {% for u in users %}<tr><td><code>{{ u.id }}</code></td><td>{{ u.ip }}</td><td>{{ u.last }}</td><td>{% if u.blocked %}<span class="pill off">blocked</span>{% else %}<span class="pill on">active</span>{% endif %}</td><td>{% if u.blocked %}<span class="pill off">blocked</span>{% elif u.ip and u.ip != '?' %}<form method="POST" action="/admin" style="display:inline"><input type="hidden" name="ip_address" value="{{ u.ip }}"><button class="btn danger sm" name="block_ip" value="1">Block</button></form>{% else %}<span style="color:var(--fg-faint)">—</span>{% endif %}</td></tr>{% else %}<tr><td colspan="5">none</td></tr>{% endfor %}</table></div>
 {% endif %}
 {% if tab=='config' %}
 <div class="panel"><h3>Server config</h3><form method="POST" action="/admin"><div class="form-grid">
@@ -401,17 +463,27 @@ _ADMIN = r"""<!DOCTYPE html><html lang="en" data-theme="dark"><head><title>Admin
 {% if tab=='tokens' %}
 <div class="panel"><h3>Issue temporary upload token</h3>
   <form method="POST" action="/admin" style="display:flex;gap:10px;flex-wrap:wrap">
+    <div class="field" style="flex:1;min-width:120px"><label>Max size (MB)</label><input name="token_max_mb" type="number" value="2048"></div>
+    <div class="field" style="flex:1;min-width:120px"><label>Max files</label><input name="token_max_files" type="number" value="10"></div>
     <input name="token_ttl" type="number" value="3600" placeholder="TTL seconds" style="flex:1;min-width:120px">
-    <input name="token_max" type="number" value="2147483648" placeholder="Max bytes" style="flex:1;min-width:120px">
     <input name="token_dest" placeholder="destination folder (optional)" style="flex:2;min-width:180px">
+    <input name="token_custom" id="token_custom" placeholder="leave empty to auto-generate" style="flex:2;min-width:180px">
+    <button class="btn ghost sm" type="button" onclick="var s='';var c='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';for(var i=0;i<32;i++){s+=c.charAt(Math.floor(Math.random()*c.length))}document.getElementById('token_custom').value=s"><svg class="ic"><use href="#i-refresh"/></svg> Generate random</button>
     <button class="btn sm" name="issue_token" value="1">Issue</button></form>
-  <table style="margin-top:16px"><tr><th>Token</th><th>By</th><th>Expires</th><th>State</th><th></th></tr>
-  {% for t in tokens %}<tr><td><code>{{ t.token[:12] }}...</code></td><td>{{ t.issued_by }}</td><td>{{ t.expires|ts }}</td>
+  <p style="color:var(--fg-faint);font-size:.85rem;margin-top:10px">Set a TTL, size and file limits and optional destination. Leave the custom token empty to auto-generate one, or use &ldquo;Generate random&rdquo; to fill a random value.</p>
+  <table style="margin-top:16px"><tr><th>Token</th><th>By</th><th>Files</th><th>Size</th><th>Expires</th><th>State</th><th></th></tr>
+  {% for t in tokens %}<tr><td><code style="word-break:break-all">{{ t.token }}</code> <button class="btn ghost sm" type="button" data-t="{{ t.token }}" onclick="copyToken(this)">Copy</button></td><td>{{ t.issued_by }}</td>
+    <td>{{ t.files_used }}/{{ t.max_files }}</td><td>{{ t.bytes_used_mb }}/{{ t.max_mb }} MB</td><td>{{ t.expires_in }}s</td>
     <td>{% if t.revoked %}<span class="pill off">revoked</span>{% elif t.expired %}<span class="pill off">expired</span>{% else %}<span class="pill on">active</span>{% endif %}</td>
-    <td><form method="POST" action="/admin" style="display:inline"><input type="hidden" name="token" value="{{ t.token }}"><button class="btn danger sm" name="revoke_token" value="1">Revoke</button></form></td></tr>{% else %}<tr><td colspan="5">no tokens</td></tr>{% endfor %}</table></div>
+    <td><form method="POST" action="/admin" style="display:inline"><input type="hidden" name="token" value="{{ t.token }}"><button class="btn danger sm" name="revoke_token" value="1">Revoke</button></form></td></tr>{% else %}<tr><td colspan="7">no tokens</td></tr>{% endfor %}</table></div>
+<script>
+function copyToken(btn){var v=btn.getAttribute('data-t');function done(){btn.textContent='Copied';setTimeout(function(){btn.textContent='Copy';},1500);}
+  if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(v).then(done).catch(function(){fallback(v,done);});}else{fallback(v,done);}}
+function fallback(text,cb){var ta=document.createElement('textarea');ta.value=text;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.focus();ta.select();try{document.execCommand('copy');cb();}catch(e){}document.body.removeChild(ta);}
+</script>
 {% endif %}
 {% if tab=='admins' %}
-<div class="panel"><h3>Admins</h3><table><tr><th>Username</th><th></th></tr>{% for a in admins %}<tr><td>{{ a }}</td><td style="text-align:end">{% if admins|length>1 %}<form method="POST" action="/admin" style="display:inline"><input type="hidden" name="username" value="{{ a }}"><button class="btn danger sm" name="delete_admin" value="1">Delete</button></form>{% endif %}</td></tr>{% endfor %}</table>
+<div class="panel"><h3>Admins</h3><table><tr><th>Username</th><th></th></tr>{% for a in admins %}<tr><td>{{ a }}</td><td style="text-align:end">{% if a in protected_admins %}<span style="color:var(--fg-faint);font-size:.8rem">(protected)</span>{% elif admins|length>1 %}<form method="POST" action="/admin" style="display:inline"><input type="hidden" name="username" value="{{ a }}"><button class="btn danger sm" name="delete_admin" value="1">Delete</button></form>{% endif %}</td></tr>{% endfor %}</table>
   <form method="POST" action="/admin" style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px"><input name="username" placeholder="new admin" style="flex:1;min-width:140px"><input name="password" placeholder="password" type="password" style="flex:1;min-width:140px"><button class="btn sm" name="create_admin" value="1">Add admin</button></form></div>
 {% endif %}
 {% if tab=='iplist' %}
@@ -423,7 +495,7 @@ _ADMIN = r"""<!DOCTYPE html><html lang="en" data-theme="dark"><head><title>Admin
   <form method="POST" action="/admin" style="margin-top:12px"><button class="btn ghost sm" name="clear_logs" value="1">Clear logs</button></form></div>
 <script>function loadLogs(){fetch('/api/logs?limit=200').then(r=>r.json()).then(function(d){var el=document.getElementById('logs');if(!el)return;el.innerHTML=d.logs.map(function(e){return '<div style="color:'+(e.level=='error'?'var(--err)':e.level=='warning'?'var(--warn)':'var(--fg-dim)')+'">['+e.time+'] '+e.category+'/'+e.level+': '+e.message+'</div>'}).join('')}).catch(function(){});}loadLogs();setInterval(loadLogs,5000);</script>
 {% endif %}
-<script>setInterval(function(){fetch('/api/live-stats').then(r=>r.json()).then(function(d){var a=document.getElementById('au');if(a)a.textContent=d.active_users;var c=document.getElementById('cpu');if(c)c.textContent=(d.cpu_percent==null?'-':d.cpu_percent);var m=document.getElementById('ram');if(m)m.textContent=(d.ram_percent==null?'-':d.ram_percent);}).catch(function(){});},3000);</script>
+<script>setInterval(function(){fetch('/api/live-stats').then(r=>r.json()).then(function(d){var a=document.getElementById('au');if(a)a.textContent=d.active_users;var c=document.getElementById('cpu');if(c)c.textContent=(d.cpu_percent==null?'-':Math.round(d.cpu_percent)+'%');var m=document.getElementById('ram');if(m)m.textContent=(d.ram_percent==null?'-':Math.round(d.ram_percent)+'%');}).catch(function(){});},3000);</script>
 </div></body></html>"""
 
 

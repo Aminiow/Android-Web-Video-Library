@@ -120,24 +120,27 @@ def _ts_filter(value):
 # Interface selection (V4 §2)
 # --------------------------------------------------------------------------
 def _pick_mode():
-    q = request.args.get("mode")
-    if q in ("legacy", "modern"):
-        resp_mode = q
-        session["wml_mode"] = resp_mode
-        return resp_mode
-    if request.args.get("legacy") in ("true", "1", "yes"):
-        session["wml_mode"] = "legacy"
-        return "legacy"
-    if request.args.get("modern") in ("true", "1", "yes"):
+    # V4: the modern interface is a dedicated ROUTE (/modern), not a query var.
+    # The chosen mode is remembered (session + cookie) so the shared sub-pages
+    # (/settings, /upload, /admin, /video...) render consistently with the entry.
+    path = request.path
+    if path == "/modern":
         session["wml_mode"] = "modern"
         return "modern"
+    if path == "/legacy":
+        session["wml_mode"] = "legacy"
+        return "legacy"
     cookie = request.cookies.get("wml_mode")
     if cookie in ("legacy", "modern"):
         return cookie
-    if session.get("wml_mode") in ("legacy", "modern"):
-        return session["wml_mode"]
-    # Default is LEGACY for maximum compatibility (V4 §2 / user request). Modern is
-    # only used when the user explicitly opted in (query/cookie/session above).
+    saved = session.get("wml_mode")
+    if saved in ("legacy", "modern"):
+        return saved
+    # No explicit browser choice yet -> honour the app's configured default
+    # (Settings > UI, sent as ui_mode). Legacy is the compatibility fallback.
+    default = config.CFG.get("ui_mode", "legacy")
+    if default in ("legacy", "modern"):
+        return default
     return "legacy"
 
 
@@ -175,10 +178,11 @@ def _after(resp):
         global _active_streams
         with _streams_lock:
             _active_streams = max(0, _active_streams - 1)
-    if g.get("mode") == "legacy":
-        resp.set_cookie("wml_mode", "legacy", max_age=31536000, httponly=True)
-    elif g.get("mode") == "modern":
-        resp.set_cookie("wml_mode", "modern", max_age=31536000, httponly=True)
+    # Persist the mode ONLY when the user deliberately visited a mode route, so a
+    # fresh browser still honours the app's configured ui_mode default instead of
+    # being locked to whatever the very first request resolved to.
+    if request.path in ("/modern", "/legacy") and g.get("mode"):
+        resp.set_cookie("wml_mode", g.get("mode"), max_age=31536000, httponly=True)
     return resp
 
 
@@ -193,11 +197,10 @@ def _current_user_id():
 # --------------------------------------------------------------------------
 def _base_ctx():
     mode = g.get("mode") or "legacy"
-    other = "modern" if mode == "legacy" else "legacy"
     return {
         "mode": mode,
-        "toggle_url": url_for("set_mode", to=other, next=request.path),
-        "toggle_label": ("Modern view" if mode == "legacy" else "Legacy / TV view"),
+        "toggle_url": "/legacy" if mode == "modern" else "/modern",
+        "toggle_label": ("Legacy / TV view" if mode == "modern" else "Modern view"),
         "allow_upload": bool(get_server_cfg().get("allow_upload")),
         "prefs": auth.load_user_settings(_current_user_id()),
         "textbox_enabled": bool(config.CFG.get("global_textbox")) and socketio is not None,
@@ -211,6 +214,8 @@ def _base_ctx():
 # Routes — library + player
 # --------------------------------------------------------------------------
 @app.route("/")
+@app.route("/modern")
+@app.route("/legacy")
 def index():
     query = request.args.get("q", "")
     selected = request.args.get("play")
@@ -397,33 +402,8 @@ def probe_start(filename):
 
 
 # --------------------------------------------------------------------------
-# Interface toggle + settings
+# Settings (the interface toggle is the /modern and /legacy routes above)
 # --------------------------------------------------------------------------
-@app.route("/setmode")
-def set_mode():
-    to = request.args.get("to", "legacy")
-    if to not in ("legacy", "modern"):
-        to = "legacy"
-    session["wml_mode"] = to
-    nxt = request.args.get("next", "/")
-    resp = redirect(nxt if nxt.startswith("/") else "/")
-    resp.set_cookie("wml_mode", to, max_age=31536000, httponly=True)
-    return resp
-
-
-@app.route("/toggle_legacy")
-def toggle_legacy():
-    cur = g.get("mode", "legacy")
-    return set_mode_redirect("modern" if cur == "legacy" else "legacy")
-
-
-def set_mode_redirect(to):
-    session["wml_mode"] = to
-    resp = redirect(request.referrer or url_for("index"))
-    resp.set_cookie("wml_mode", to, max_age=31536000, httponly=True)
-    return resp
-
-
 @app.route("/settings", methods=["GET", "POST"])
 def settings():
     uid = _current_user_id()
@@ -495,18 +475,29 @@ def upload():
                 fs.stream.seek(0)
             except Exception:
                 size = int(fs.content_length or 0)
-            if size and size > max_bytes:
+            if token_rec:
+                remaining = max(0, int(token_rec.get("max_bytes", 0)) - int(token_rec.get("bytes_used", 0)))
+                if size and size > remaining:
+                    rejected.append("%s: exceeds remaining size limit" % safe)
+                    continue
+            elif size and size > max_bytes:
                 rejected.append("%s: exceeds size limit" % safe)
                 continue
             unique = media.safe_filename(dest, safe)
             target = auth.safe_destination(dest, unique)
             fs.save(target)
             saved.append(unique)
+            if token_rec:
+                tokens.record(token_rec["token"], size)
             logging_mod.info("upload", "saved %s (%s) via %s" % (
                 unique, fmt, "token" if token_rec else "admin"))
-        if token_rec:
-            tokens.mark_used(token_rec["token"])
+        if token_rec and saved:
+            # Auto-revoke once the uploader has sent their file(s).
+            tokens.revoke(token_rec["token"])
+            logging_mod.info("upload", "token %s... revoked after upload" % token_rec["token"][:8])
         msg = ("Rejected: " + "; ".join(rejected)) if rejected else ""
+        if token_rec and saved and not msg:
+            msg = "Upload complete. The upload token has been revoked."
         return _upload_page(saved=saved, message=msg, token=token_value)
     return _upload_page(token=token_value)
 
@@ -572,6 +563,7 @@ def admin_panel():
                active_users=access.active_count(), blocked=sorted(access.blocked_ips),
                users=access.users_snapshot(), cfg=get_server_cfg(),
                admins=list(admin_manager.admins.keys()),
+               protected_admins=admin_manager.protected_admins(),
                pending=config.pending_public(),
                tokens=tokens.list(),
                role=admin_manager.admins.get(admin_user, {}).get("role", "Admin"))
@@ -611,8 +603,13 @@ def _admin_actions(admin_user):
         applied = config.merge_pending_to_active()
         logging_mod.info("config", "applied pending on restart-request: %s" % applied)
     elif "create_admin" in form and admin_manager.has_permission(admin_user, "can_manage_admins"):
-        admin_manager.create_admin(form.get("username", "").strip(),
-                                   form.get("password", ""), form.get("role", "Admin"))
+        try:
+            ttl = int(config.CFG.get("admin_approve_ttl", 120))
+        except (ValueError, TypeError):
+            ttl = 120
+        admin_manager.request_admin(form.get("username", "").strip(),
+                                    form.get("password", ""), form.get("role", "Admin"),
+                                    by_ip=request.remote_addr, ttl=ttl)
     elif "delete_admin" in form and admin_manager.has_permission(admin_user, "can_manage_admins"):
         admin_manager.delete_admin(form.get("username", "").strip())
     elif "issue_token" in form and admin_manager.has_permission(admin_user, "can_issue_tokens"):
@@ -620,19 +617,95 @@ def _admin_actions(admin_user):
             ttl = int(form.get("token_ttl", 3600))
         except ValueError:
             ttl = 3600
+        # Size is entered in MB; fall back to a raw-bytes value for compatibility.
+        if "token_max_mb" in form:
+            try:
+                mx = int(float(form.get("token_max_mb", 2048)) * 1024 * 1024)
+            except (ValueError, TypeError):
+                mx = 2048 * 1024 * 1024
+        else:
+            try:
+                mx = int(form.get("token_max", 2 * 1024 ** 3))
+            except ValueError:
+                mx = 2 * 1024 ** 3
         try:
-            mx = int(form.get("token_max", 2 * 1024 ** 3))
-        except ValueError:
-            mx = 2 * 1024 ** 3
+            mfiles = int(form.get("token_max_files", config.CFG.get("upload_max_files", 10)))
+        except (ValueError, TypeError):
+            mfiles = config.CFG.get("upload_max_files", 10)
         tokens.issue(admin_user, dest_folder=form.get("token_dest", "").strip() or None,
-                     max_bytes=mx, ttl_seconds=ttl)
+                     max_bytes=mx, ttl_seconds=ttl, max_files=mfiles,
+                     token=(form.get("token_custom", "").strip() or None))
     elif "revoke_token" in form:
         tokens.revoke(form.get("token", ""))
 
 
 # --------------------------------------------------------------------------
+# Device-local (in-process) bridge for the Android app: pending admin approvals.
+# These are called directly via Chaquopy (Python.getInstance().getModule("server")),
+# NOT over HTTP, so they are reachable only from the owning device.
+# --------------------------------------------------------------------------
+def list_pending_admins():
+    _ensure_singletons()
+    return admin_manager.list_pending()
+
+
+def approve_pending_admin(username):
+    _ensure_singletons()
+    return admin_manager.approve_pending(username)
+
+
+def deny_pending_admin(username):
+    _ensure_singletons()
+    return admin_manager.deny_pending(username)
+
+
+def list_pending_admins_json():
+    """JSON-string form for the Kotlin/Chaquopy bridge (avoids object conversion)."""
+    _ensure_singletons()
+    return json.dumps(admin_manager.list_pending())
+
+
+def approve_pending_admin_json(username):
+    _ensure_singletons()
+    ok, msg = admin_manager.approve_pending(username)
+    return json.dumps({"ok": bool(ok), "msg": msg})
+
+
+# --------------------------------------------------------------------------
 # APIs for the Android app + admin dashboard
 # --------------------------------------------------------------------------
+@app.route("/api/upload-token/verify")
+def api_token_verify():
+    """Validate an upload token and return its limits/details (JSON)."""
+    tok = (request.args.get("token") or "").strip()
+    if not tok:
+        return jsonify({"valid": False, "reason": "no token provided"})
+    rec = None
+    for r in tokens.list():
+        if r.get("token") == tok:
+            rec = r
+            break
+    if rec is None:
+        return jsonify({"valid": False, "reason": "unknown token"})
+    files_left = max(0, int(rec.get("max_files", 0)) - int(rec.get("files_used", 0)))
+    base = {"files_left": files_left, "files_used": rec.get("files_used", 0),
+            "max_files": rec.get("max_files", 0), "bytes_used_mb": rec.get("bytes_used_mb", 0),
+            "max_mb": rec.get("max_mb", 0), "remaining_mb": rec.get("remaining_mb", 0),
+            "expires_in": rec.get("expires_in", 0), "dest": rec.get("dest_folder", ""),
+            "label": rec.get("label", "")}
+    if rec.get("revoked"):
+        base.update({"valid": False, "reason": "This token has been revoked."})
+        return jsonify(base)
+    if rec.get("expired"):
+        base.update({"valid": False, "reason": "This token has expired."})
+        return jsonify(base)
+    if files_left <= 0:
+        base.update({"valid": False, "reason": "File limit reached for this token."})
+        return jsonify(base)
+    base.update({"valid": True, "reason": ""})
+    return jsonify(base)
+
+
 @app.route("/api/videos")
 def api_videos():
     """Native-app library list: name + size + date + mtime per video."""
@@ -740,6 +813,14 @@ def _proc_cpu_percent():
         return None
 
 
+def _rint(v):
+    """Round a percent float to a clean integer (None passthrough)."""
+    try:
+        return None if v is None else int(round(float(v)))
+    except (TypeError, ValueError):
+        return None
+
+
 def get_server_stats():
     out = {"time": time.strftime("%Y-%m-%d %H:%M:%S"),
            "active_users": access.active_count(),
@@ -757,18 +838,18 @@ def get_server_stats():
     except Exception:
         aram = None
     if acpu is not None or aram is not None:
-        out["cpu_percent"] = acpu if acpu is not None else _proc_cpu_percent()
-        out["ram_percent"] = aram if aram is not None else _proc_ram_percent()
+        out["cpu_percent"] = _rint(acpu if acpu is not None else _proc_cpu_percent())
+        out["ram_percent"] = _rint(aram if aram is not None else _proc_ram_percent())
         return out
     if media.psutil:
         try:
-            out["cpu_percent"] = media.psutil.cpu_percent()
-            out["ram_percent"] = media.psutil.virtual_memory().percent
+            out["cpu_percent"] = _rint(media.psutil.cpu_percent())
+            out["ram_percent"] = _rint(media.psutil.virtual_memory().percent)
             return out
         except Exception:
             pass
-    out["cpu_percent"] = _proc_cpu_percent()
-    out["ram_percent"] = _proc_ram_percent()
+    out["cpu_percent"] = _rint(_proc_cpu_percent())
+    out["ram_percent"] = _rint(_proc_ram_percent())
     return out
 
 

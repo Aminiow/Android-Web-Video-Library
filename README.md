@@ -4,9 +4,30 @@
 
 Turn your Android phone into a **secure, self-hosted video streaming server**. Point it at any folder of videos and it serves a polished, browser-based media library over your LAN — no cloud, no accounts, no uploads. The whole backend is Python (Flask + Socket.IO) embedded in the app via [Chaquopy](https://chaquo.com/chaquopy/), so it runs entirely on the device.
 
-<p align="center"><em>GPL-3.0 · Android 8.0+ · version 4.0.1</em></p>
+<p align="center"><em>GPL-3.0 · Android 8.0+ · version 4.0.6</em></p>
 
-## ✨ What's new in 4.0.1
+## ✨ What's new in 4.0.6
+
+- **Copyable full token text.** The admin **Tokens** tab now shows the complete token (not truncated) with a one-tap **Copy** button.
+- **Token size in MB + per-token file limit.** Issue tokens by max size (MB) and a max number of files; the tab shows live usage — files used / limit, MB used / limit, and time left.
+- **Auto-revoke on completion.** An upload token is revoked automatically once the uploader finishes sending their file(s); it still also expires on the admin-set interval.
+- **Upload page token flow.** A token entry box with **Verify** shows the token's limits/details, then multi-file selection with a live per-file **0–100% upload progress bar** (Legacy + Modern).
+- **Silent phone notification on a new admin request.** When someone creates an admin from the web, the app posts a **silent (no-sound)** notification so the owner can approve or reject.
+- **Pending-admin countdown.** The in-app approvals card ticks down each second; when a request expires it shows **"This approval has expired"** for 5 seconds, then is removed from the list.
+- **Phone-created admins are protected** — an admin created on the phone cannot be deleted from the web admin panel (shown as **"(protected)"**).
+- **CPU / RAM as clean integer percentages** (e.g. "53%") instead of long floats, on the admin dashboard and live stats.
+
+<details>
+<summary>Earlier highlights (4.0.2 – 4.0.5)</summary>
+
+- **4.0.5** — New-admin creation now requires **approval on the phone** (configurable timeout, default 120s); the Tokens tab gained a custom value + **Generate random** button; the Users tab gained a per-user **Block** button; **Back to top** / **Back to selected** buttons were added to both web UIs.
+- **4.0.4** — Bug fixes for the pending-admin bridge.
+- **4.0.3** — The active **port is shown on the Android Home screen** (with a "listening" indicator); the Modern library list is now **one item per row**; the Modern UI gained the same **sticky-bar hide** and **stretch/fullscreen** controls as Legacy.
+- **4.0.2** — **Modern view is a real route** (`/modern` and `/legacy`), and the Android "Web UI style" setting now actually reaches the server (previously stuck on Legacy).
+
+</details>
+
+## ✨ Highlights from 4.0.1
 
 - **Real on-device audio/subtitle switching via ffmpeg-kit.** The app now bundles the [ffmpeg-kit](https://ffmpeg-kit-react-native.com/) native library (FFmpeg 7.1.7) and bridges it to the Python backend (`FFmpegBridge.kt` → `media.py`). Audio-track selection and WebVTT extraction of embedded / sidecar subtitles now happen **directly on the phone**, no external binary needed.
   - ⚠️ **ABI limitation:** the bundled ffmpeg-kit AAR ships native libs for **arm64-v8a and x86_64 only**. On those ABIs the full track-switching / subtitle-extraction features work. On **armeabi-v7a and x86** the app still streams video, but falls back to direct streaming **without** on-device track switching.
@@ -86,11 +107,11 @@ Release builds produce a per-ABI matrix plus a universal APK:
 
 | Artifact | ABI | On-device ffmpeg (track switching) |
 |----------|-----|------------------------------------|
-| `…-v4.0.1-arm64-v8a.apk` | arm64-v8a | ✅ Yes |
-| `…-v4.0.1-x86_64.apk` | x86_64 | ✅ Yes |
-| `…-v4.0.1-armeabi-v7a.apk` | armeabi-v7a | ❌ Streams only (no track switching) |
-| `…-v4.0.1-x86.apk` | x86 | ❌ Streams only (no track switching) |
-| `…-v4.0.1-universal.apk` | all | ✅ On arm64-v8a / x86_64 devices |
+| `…-v4.0.6-arm64-v8a.apk` | arm64-v8a | ✅ Yes |
+| `…-v4.0.6-x86_64.apk` | x86_64 | ✅ Yes |
+| `…-v4.0.6-armeabi-v7a.apk` | armeabi-v7a | ❌ Streams only (no track switching) |
+| `…-v4.0.6-x86.apk` | x86 | ❌ Streams only (no track switching) |
+| `…-v4.0.6-universal.apk` | all | ✅ On arm64-v8a / x86_64 devices |
 
 **Most modern phones → `arm64-v8a`.** Unsure? Use **universal** (largest, works everywhere). The release `versionCode` is **5**.
 

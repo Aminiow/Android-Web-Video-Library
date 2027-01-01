@@ -138,6 +138,88 @@ class AdminManager:
     def __init__(self, admin_file):
         self.admin_file = admin_file
         self.admins = read_json_enc(admin_file, {}) or {}
+        self._pending_lock = threading.Lock()
+        self.pending_file = os.path.join(os.path.dirname(admin_file), "admins_pending.json")
+        self.pending = read_json_enc(self.pending_file, {}) or {}
+
+    def _save_pending(self):
+        try:
+            write_json_enc(self.pending_file, self.pending)
+        except OSError:
+            pass
+
+    def _prune_pending(self):
+        now = time.time()
+        expired = [k for k, v in self.pending.items() if v.get("expires", 0) < now]
+        for k in expired:
+            self.pending.pop(k, None)
+        return expired
+
+    def request_admin(self, username, password, role, by_ip=None, ttl=120):
+        if not username:
+            return False, "Username required"
+        if len(password or "") < 6:
+            return False, "Password must be >= 6 chars"
+        with self._pending_lock:
+            if username in self.admins:
+                return False, "Admin already exists"
+            if username in self.pending:
+                return False, "Approval already pending"
+            self.pending[username] = {
+                "password_hash": self.hash_password(password),
+                "role": role or "Admin",
+                "by_ip": by_ip or "",
+                "created": time.time(),
+                "expires": time.time() + max(15, int(ttl)),
+            }
+            self._save_pending()
+        logging_mod.info("auth", "pending admin requested: %s (%s) by_ip=%s"
+                         % (username, role or "Admin", by_ip or ""))
+        return True, "Approval required on the phone (expires in %ds)" % ttl
+
+    def list_pending(self):
+        with self._pending_lock:
+            removed = self._prune_pending()
+            if removed:
+                self._save_pending()
+            now = time.time()
+            return [{"username": k, "role": v["role"], "by_ip": v.get("by_ip", ""),
+                     "created": v["created"], "expires": v["expires"],
+                     "seconds_left": int(max(0, v["expires"] - now))}
+                    for k, v in self.pending.items()]
+
+    def approve_pending(self, username):
+        with self._pending_lock:
+            rec = self.pending.get(username)
+            if not rec:
+                return False, "No pending request"
+            self.pending.pop(username, None)
+            self._save_pending()
+            self.admins[username] = {
+                "password_hash": rec["password_hash"],
+                "role": rec["role"],
+                "created_at": time.strftime("%Y-%m-%d %H:%M:%S"),
+                "last_login": None,
+                "permissions": {
+                    "can_manage_admins": rec["role"] == "Super Admin",
+                    "can_change_config": True,
+                    "can_clear_cache": True,
+                    "can_manage_users": True,
+                    "can_manage_uploads": True,
+                    "can_issue_tokens": True,
+                },
+            }
+            self._save()
+        logging_mod.info("auth", "pending admin approved: %s (%s)" % (username, rec["role"]))
+        return True, "Admin '%s' approved" % username
+
+    def deny_pending(self, username):
+        with self._pending_lock:
+            existed = username in self.pending
+            self.pending.pop(username, None)
+            if existed:
+                self._save_pending()
+        return existed
 
     def _save(self):
         write_json_enc(self.admin_file, self.admins)
@@ -163,7 +245,7 @@ class AdminManager:
         except Exception:
             return False
 
-    def create_admin(self, username, password, role="Admin"):
+    def create_admin(self, username, password, role="Admin", local=False):
         if not username or len(password) < 6:
             return False, "Username required and password must be >= 6 chars"
         if username in self.admins:
@@ -173,6 +255,7 @@ class AdminManager:
             "role": role,
             "created_at": time.strftime("%Y-%m-%d %H:%M:%S"),
             "last_login": None,
+            "local": bool(local),
             "permissions": {
                 "can_manage_admins": role == "Super Admin",
                 "can_change_config": True,
@@ -209,11 +292,19 @@ class AdminManager:
         return bool(self.admins.get(username, {}).get("permissions", {}).get(perm))
 
     def delete_admin(self, username):
+        if self.admins.get(username, {}).get("local"):
+            return False, "This admin was created on the phone and cannot be deleted here"
         if len(self.admins) <= 1:
             return False, "Cannot delete the last admin"
         self.admins.pop(username, None)
         self._save()
         return True, "Deleted"
+
+    def is_protected(self, username):
+        return bool(self.admins.get(username, {}).get("local"))
+
+    def protected_admins(self):
+        return [u for u, rec in self.admins.items() if rec.get("local")]
 
     def seed_from_cfg(self):
         """Create/reset the admin from cfg on first run (V4 §5). Returns True if
@@ -223,7 +314,7 @@ class AdminManager:
         if self.admin_exists():
             return True
         if len(pw) >= 6:
-            self.create_admin(user, pw, "Super Admin")
+            self.create_admin(user, pw, "Super Admin", local=True)
             return True
         return False
 
@@ -302,10 +393,13 @@ class AccessControl:
 
     def users_snapshot(self):
         with self._lock:
-            return [{"id": uid[:8], "ip": self.ip_session_map.get(uid, "?"),
-                     "last": time.strftime("%H:%M:%S", time.localtime(last)),
-                     "blocked": uid in self.blocked_users}
-                    for uid, last in self.user_last_active.items()]
+            out = []
+            for uid, last in self.user_last_active.items():
+                ip = self.ip_session_map.get(uid, "?")
+                out.append({"id": uid[:8], "ip": ip,
+                            "last": time.strftime("%H:%M:%S", time.localtime(last)),
+                            "blocked": (uid in self.blocked_users) or (ip in self.blocked_ips)})
+            return out
 
 
 # --------------------------------------------------------------------------
@@ -353,8 +447,15 @@ class UploadTokenManager:
         write_json_enc(self.store_file, self.tokens)
 
     def issue(self, issued_by, dest_folder=None, max_bytes=2 * 1024 ** 3,
-              ttl_seconds=3600, label=""):
-        token = secrets.token_urlsafe(24)
+              ttl_seconds=3600, label="", token=None, max_files=10):
+        if token:
+            candidate = str(token).strip().replace(" ", "")
+            if candidate and candidate not in self.tokens:
+                token = candidate
+            else:
+                token = secrets.token_urlsafe(24)
+        else:
+            token = secrets.token_urlsafe(24)
         now = time.time()
         rec = {
             "token": token,
@@ -366,6 +467,9 @@ class UploadTokenManager:
             "revoked": False,
             "used": 0,
             "label": label,
+            "max_files": max(1, int(max_files)),
+            "files_used": 0,
+            "bytes_used": 0,
         }
         with self._lock:
             self.tokens[token] = rec
@@ -388,6 +492,12 @@ class UploadTokenManager:
             for rec in self.tokens.values():
                 item = dict(rec)
                 item["expired"] = rec["expires"] < now
+                item["max_mb"] = round(rec.get("max_bytes", 0) / 1024 / 1024, 1)
+                item["bytes_used_mb"] = round(rec.get("bytes_used", 0) / 1024 / 1024, 1)
+                item["remaining_mb"] = round(max(0, rec.get("max_bytes", 0) - rec.get("bytes_used", 0)) / 1024 / 1024, 1)
+                item["files_used"] = rec.get("files_used", 0)
+                item["max_files"] = rec.get("max_files", 1)
+                item["expires_in"] = int(max(0, rec["expires"] - now))
                 out.append(item)
             return out
 
@@ -401,6 +511,8 @@ class UploadTokenManager:
             raise TokenError("token revoked")
         if rec["expires"] < time.time():
             raise TokenError("token expired")
+        if rec.get("files_used", 0) >= rec.get("max_files", 1):
+            raise TokenError("file limit reached")
         return rec
 
     def mark_used(self, token):
@@ -408,6 +520,15 @@ class UploadTokenManager:
             if token in self.tokens:
                 self.tokens[token]["used"] += 1
                 self._save()
+
+    def record(self, token, nbytes=0):
+        with self._lock:
+            if token in self.tokens:
+                self.tokens[token]["files_used"] = self.tokens[token].get("files_used", 0) + 1
+                self.tokens[token]["bytes_used"] = self.tokens[token].get("bytes_used", 0) + int(nbytes or 0)
+                self._save()
+                return self.tokens[token]
+        return None
 
 
 # --------------------------------------------------------------------------

@@ -27,7 +27,7 @@ RESTART_REQUIRED_KEYS = {"port", "host", "bind_mode", "video_path", "data_dir"}
 # process without restarting the WSGI server.
 IMMEDIATE_KEYS = {
     "admin_user", "admin_pass", "global_textbox", "power_saver",
-    "theme", "lang",
+    "theme", "lang", "ui_mode", "admin_approve_ttl", "upload_max_files",
 }
 
 KNOWN_KEYS = RESTART_REQUIRED_KEYS | IMMEDIATE_KEYS
@@ -54,6 +54,13 @@ CFG = {
     "data_dir": os.path.abspath("."),
     "theme": "dark",
     "lang": "en",
+    # Default web interface. The Android app sends this (Settings > UI). "legacy"
+    # is the compatibility default; "modern" makes the root serve the modern UI.
+    "ui_mode": "legacy",
+    # Seconds a phone-side pending-admin approval stays valid (V4 §5).
+    "admin_approve_ttl": 120,
+    # Maximum number of files a single upload token may accept.
+    "upload_max_files": 10,
 }
 
 # Pending restart-required settings that have not been applied to a live server.
@@ -82,6 +89,16 @@ def _coerce(key, value):
             return int(value)
         except (TypeError, ValueError):
             return CFG["port"]
+    if key == "admin_approve_ttl":
+        try:
+            return int(value)
+        except (TypeError, ValueError):
+            return CFG["admin_approve_ttl"]
+    if key == "upload_max_files":
+        try:
+            return int(value)
+        except (TypeError, ValueError):
+            return CFG["upload_max_files"]
     if key in ("global_textbox", "power_saver"):
         if isinstance(value, str):
             return value.lower() in ("true", "1", "on", "yes")
