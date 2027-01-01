@@ -1,105 +1,105 @@
 package com.webmedialive.library
 
 import android.Manifest
-import android.content.Intent
 import android.content.pm.PackageManager
-import android.graphics.Color
-import android.net.Uri
 import android.os.Build
 import android.os.Bundle
-import android.provider.DocumentsContract
-import android.text.Editable
-import android.text.TextWatcher
-import android.graphics.Typeface
-import android.util.TypedValue
-import android.widget.LinearLayout
-import android.widget.TextView
-import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
+import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.content.ContextCompat
+import androidx.core.os.LocaleListCompat
+import androidx.fragment.app.Fragment
 import com.webmedialive.library.databinding.ActivityMainBinding
-import java.net.Inet4Address
-import java.net.NetworkInterface
 
+/**
+ * Single-activity host with a bottom navigation bar and four fragments:
+ * Home/Server, Library, Upload, Settings. Theme + language are applied process-wide
+ * through AppCompatDelegate so switching them never stops the running server.
+ */
 class MainActivity : AppCompatActivity() {
 
     private lateinit var b: ActivityMainBinding
     private lateinit var prefs: Prefs
 
-    private val pickTree =
-        registerForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
-            uri ?: return@registerForActivityResult
-            try {
-                contentResolver.takePersistableUriPermission(
-                    uri, Intent.FLAG_GRANT_READ_URI_PERMISSION
-                )
-            } catch (_: SecurityException) {
-            }
-            val path = treeToPath(uri)
-            if (path != null) b.etPath.setText(path)
-            else Toast.makeText(this, "Using this tree path may need All-files access (see README)", Toast.LENGTH_LONG).show()
-        }
-
     private val reqNotif =
         registerForActivityResult(ActivityResultContracts.RequestPermission()) { }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        prefs = Prefs(this)
+        applyTheme(prefs.themeMode)
+        applyLocale(prefs.languageTag)
         super.onCreate(savedInstanceState)
+
         b = ActivityMainBinding.inflate(layoutInflater)
         setContentView(b.root)
-        prefs = Prefs(this)
-        loadIntoUi()
+
         askPermissions()
 
-        b.btnBrowse.setOnClickListener { pickTree.launch(null) }
-        b.btnStart.setOnClickListener { saveFromUi(); startServer() }
-        b.btnStop.setOnClickListener { ServerService.stop(this); refreshRunning(false) }
-
-        // mDNS URL: live color by switch state, tap to open, long-press to copy.
-        b.swMdns.setOnCheckedChangeListener { _, _ -> updateMdnsIndicator() }
-        b.tvMdnsName.setOnClickListener {
-            if (prefs.mdnsEnabled) {
-                try {
-                    startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(b.tvMdnsName.text.toString())))
-                } catch (_: Exception) {
-                    Toast.makeText(this, "No browser available", Toast.LENGTH_SHORT).show()
-                }
+        b.bottomNav.setOnItemSelectedListener { item ->
+            val tag = when (item.itemId) {
+                R.id.nav_home -> TAG_HOME
+                R.id.nav_library -> TAG_LIBRARY
+                R.id.nav_upload -> TAG_UPLOAD
+                else -> TAG_SETTINGS
             }
-        }
-        b.tvMdnsName.setOnLongClickListener {
-            val cm = getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager
-            cm.setPrimaryClip(android.content.ClipData.newPlainText("mDNS URL", b.tvMdnsName.text.toString()))
-            Toast.makeText(this, "Copied", Toast.LENGTH_SHORT).show()
+            showFragment(tag)
             true
         }
-        // Editable local name: typing updates the id (sanitized); "New" regenerates random.
-        b.etMdnsId.addTextChangedListener(object : TextWatcher {
-            override fun beforeTextChanged(s: CharSequence?, a: Int, b2: Int, c: Int) {}
-            override fun onTextChanged(s: CharSequence?, a: Int, b2: Int, c: Int) {}
-            override fun afterTextChanged(s: Editable?) {
-                prefs.mdnsId = s?.toString() ?: ""
-                updateMdnsIndicator()
-            }
-        })
-        b.btnRegen.setOnClickListener {
-            val id = prefs.regenerateMdnsId()
-            b.etMdnsId.setText(id)
-            updateMdnsIndicator()
+
+        val startTag = savedInstanceState?.getString(KEY_TAB) ?: TAG_HOME
+        b.bottomNav.selectedItemId = when (startTag) {
+            TAG_LIBRARY -> R.id.nav_library
+            TAG_UPLOAD -> R.id.nav_upload
+            TAG_SETTINGS -> R.id.nav_settings
+            else -> R.id.nav_home
         }
-        updateMdnsIndicator()
-        refreshRunning(false)
-        refreshIpList()
     }
 
-    private fun updateMdnsIndicator() {
-        val on = b.swMdns.isChecked
-        val port = b.etPort.text?.toString()?.toIntOrNull() ?: prefs.port
-        val url = "http://${prefs.mdnsId}.video-library.local:$port"
-        b.tvMdnsName.text = (if (on) "●  " else "○  ") + url
-        b.tvMdnsName.setTextColor(
-            Color.parseColor(if (on) "#00D4A6" else "#FF5C7A")
-        )
+    private fun showFragment(tag: String) {
+        val fm = supportFragmentManager
+        val tx = fm.beginTransaction()
+        for (f in fm.fragments) {
+            if (f.isAdded) tx.hide(f)
+        }
+        val existing = fm.findFragmentByTag(tag)
+        if (existing == null) {
+            tx.add(R.id.fragmentContainer, newFragment(tag), tag)
+        } else {
+            tx.show(existing)
+        }
+        tx.commit()
+    }
+
+    private fun newFragment(tag: String): Fragment = when (tag) {
+        TAG_LIBRARY -> LibraryFragment()
+        TAG_UPLOAD -> UploadFragment()
+        TAG_SETTINGS -> SettingsFragment()
+        else -> HomeFragment()
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putString(KEY_TAB, tabFromId(b.bottomNav.selectedItemId))
+    }
+
+    private fun tabFromId(id: Int): String = when (id) {
+        R.id.nav_library -> TAG_LIBRARY
+        R.id.nav_upload -> TAG_UPLOAD
+        R.id.nav_settings -> TAG_SETTINGS
+        else -> TAG_HOME
+    }
+    /** Show/hide a "restart required" badge on the Home tab. */
+    fun setPendingBadge(show: Boolean) {
+        val badge = if (show) b.bottomNav.getOrCreateBadge(R.id.nav_home)
+        else b.bottomNav.getBadge(R.id.nav_home) ?: return
+        badge.isVisible = show
+        if (show) badge.text = "!"
+    }
+
+    /** Switch the bottom navigation to the Home/Server tab. */
+    fun goHome() {
+        b.bottomNav.selectedItemId = R.id.nav_home
     }
 
     private fun askPermissions() {
@@ -111,157 +111,24 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun loadIntoUi() {
-        b.etPath.setText(prefs.videoPath)
-        b.etPort.setText(prefs.port.toString())
-        b.etAdminUser.setText(prefs.adminUser)
-        b.etAdminPass.setText(prefs.adminPass)
-        b.swMdns.isChecked = prefs.mdnsEnabled
-        b.swTextBox.isChecked = prefs.globalTextBoxEnabled
-        b.swPowerSaver.isChecked = prefs.powerSaver
-        val checked = when (prefs.bindMode) {
-            Prefs.MODE_LOCAL -> b.btnLocal.id
-            Prefs.MODE_INTERNET -> b.btnInternet.id
-            else -> b.btnLan.id
-        }
-        b.tgMode.check(checked)
-        b.etMdnsId.setText(prefs.mdnsId)
-        updateMdnsIndicator()
-    }
+    companion object {
+        private const val TAG_HOME = "home"
+        private const val TAG_LIBRARY = "library"
+        private const val TAG_UPLOAD = "upload"
+        private const val TAG_SETTINGS = "settings"
+        private const val KEY_TAB = "active_tab"
 
-    private fun saveFromUi() {
-        prefs.videoPath = b.etPath.text.toString().trim()
-        prefs.port = b.etPort.text.toString().toIntOrNull()?.coerceIn(1, 65535) ?: 5000
-        prefs.adminUser = b.etAdminUser.text.toString().trim().ifEmpty { "admin" }
-        prefs.adminPass = b.etAdminPass.text.toString()
-        prefs.mdnsEnabled = b.swMdns.isChecked
-        prefs.globalTextBoxEnabled = b.swTextBox.isChecked
-        prefs.powerSaver = b.swPowerSaver.isChecked
-        prefs.bindMode = when (b.tgMode.checkedButtonId) {
-            b.btnLocal.id -> Prefs.MODE_LOCAL
-            b.btnInternet.id -> Prefs.MODE_INTERNET
-            else -> Prefs.MODE_LAN
-        }
-    }
-
-    private fun startServer() {
-        if (prefs.videoPath.isEmpty()) {
-            Toast.makeText(this, "Choose a video folder first", Toast.LENGTH_SHORT).show(); return
-        }
-        if (prefs.adminPass.length < 6) {
-            Toast.makeText(this, "Set an admin password (6+ chars) to secure the server", Toast.LENGTH_LONG).show(); return
-        }
-        ServerService.start(this)
-        refreshRunning(true)
-    }
-
-    private fun refreshRunning(running: Boolean) {
-        b.btnStart.isEnabled = !running
-        b.btnStop.isEnabled = running
-        if (running) {
-            b.tvStatusPill.text = "●  Running"
-            b.tvStatusPill.setTextColor(Color.parseColor("#00D4A6"))
-            val sb = StringBuilder()
-            if (prefs.bindMode != Prefs.MODE_LOCAL)
-                sb.append("LAN\n  http://<phone-ip>:").append(prefs.port).append("\n")
-            if (prefs.mdnsEnabled)
-                sb.append("mDNS\n  http://").append(prefs.mdnsId).append(".video-library.local:").append(prefs.port).append("\n")
-            sb.append("Admin\n  /admin  \u00b7  user = ").append(prefs.adminUser)
-            b.tvUrls.text = sb.toString()
-            b.cardResult.visibility = android.view.View.VISIBLE
-        } else {
-            b.tvStatusPill.text = "●  Stopped"
-            b.tvStatusPill.setTextColor(Color.parseColor("#9A9AB5"))
-            b.cardResult.visibility = android.view.View.GONE
-        }
-        refreshIpList()
-    }
-
-    /** List every IP the device has on each active interface; tap to open, long-press to copy. */
-    private fun refreshIpList() {
-        b.llIps.removeAllViews()
-        val port = b.etPort.text?.toString()?.toIntOrNull() ?: prefs.port
-        val rows = ArrayList<Pair<String, String>>()   // ip, label
-        try {
-            for (ni in NetworkInterface.getNetworkInterfaces()) {
-                if (!ni.isUp || ni.isLoopback) continue
-                val label = labelFor(ni.name)
-                for (ia in ni.inetAddresses) {
-                    if (ia is Inet4Address && !ia.isLoopbackAddress) {
-                        val ip = ia.hostAddress ?: continue
-                        val tag = if (ip.startsWith("169.254.")) "$label (link-local)" else label
-                        rows.add(ip to "$tag · ${ni.name}")
-                    }
-                }
+        fun applyTheme(mode: Int) {
+            val night = when (mode) {
+                Prefs.THEME_DARK -> AppCompatDelegate.MODE_NIGHT_YES
+                Prefs.THEME_SYSTEM -> AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
+                else -> AppCompatDelegate.MODE_NIGHT_NO
             }
-        } catch (_: Exception) {
+            AppCompatDelegate.setDefaultNightMode(night)
         }
 
-        if (rows.isEmpty()) {
-            val empty = TextView(this)
-            empty.text = "No active network IPs detected"
-            empty.setTextColor(ContextCompat.getColor(this, R.color.text_dim))
-            empty.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
-            b.llIps.addView(empty)
-            return
-        }
-
-        val ipColor = ContextCompat.getColor(this, R.color.accent)
-        for ((ip, label) in rows) {
-            val tv = TextView(this)
-            tv.text = "$ip\n$label"
-            tv.setTextColor(ipColor)
-            tv.setTypeface(Typeface.MONOSPACE)
-            tv.setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
-            tv.setBackgroundResource(R.drawable.bg_code)
-            val pad = dp(12)
-            tv.setPadding(pad, pad, pad, pad)
-            val lp = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT
-            )
-            lp.topMargin = dp(6)
-            tv.layoutParams = lp
-            tv.isClickable = true
-            tv.isFocusable = true
-            tv.setOnClickListener {
-                try {
-                    startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("http://$ip:$port")))
-                } catch (_: Exception) {
-                    Toast.makeText(this, "No browser available", Toast.LENGTH_SHORT).show()
-                }
-            }
-            tv.setOnLongClickListener {
-                val cm = getSystemService(CLIPBOARD_SERVICE) as android.content.ClipboardManager
-                cm.setPrimaryClip(android.content.ClipData.newPlainText("IP", ip))
-                Toast.makeText(this, "Copied $ip", Toast.LENGTH_SHORT).show()
-                true
-            }
-            b.llIps.addView(tv)
-        }
-    }
-
-    private fun labelFor(name: String): String = when {
-        name.startsWith("wlan") -> "Wi-Fi"
-        name.startsWith("rmnet") || name.startsWith("ccmni") || name.startsWith("mobile") || name.startsWith("vcc") -> "Mobile"
-        name.startsWith("tun") || name.startsWith("ppp") || name.startsWith("tap") -> "VPN"
-        name.startsWith("eth") || name.startsWith("bond") || name.startsWith("dummy") -> "Ethernet"
-        name.startsWith("br") || name.startsWith("docker") -> "Bridge"
-        else -> name
-    }
-
-    private fun dp(v: Int): Int = (v * resources.displayMetrics.density).toInt()
-
-    /** Best-effort tree URI -> absolute path for the common /storage/emulated/0 case. */
-    private fun treeToPath(uri: Uri): String? {
-        return try {
-            val doc = DocumentsContract.getTreeDocumentId(uri)
-            when {
-                doc.startsWith("primary:") ->
-                    "/storage/emulated/0/" + doc.removePrefix("primary:").replace(":", "/")
-                else -> null
-            }
-        } catch (_: Exception) {
-            null
+        fun applyLocale(tag: String) {
+            AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(tag))
         }
     }
 }

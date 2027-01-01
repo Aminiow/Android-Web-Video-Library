@@ -1,7 +1,8 @@
-// Root build script — aligned to the known-good toolchain on this machine.
+// Root build script - aligned to the known-good toolchain on this machine.
 plugins {
     id 'com.android.application' version '8.13.2' apply false
     id 'org.jetbrains.kotlin.android' version '2.0.21' apply false
-    // Chaquopy 17.2 supports AGP 7.3-9.5, min API 24, and needs NO NDK for pure-Python wheels.
+    // Chaquopy 17.2 supports AGP 7.3-9.5, min API 24. With the NDK present it also
+    // builds C-extension wheels (cryptography, psutil) from PyPI.
     id 'com.chaquo.python' version '17.2.0' apply false
 }

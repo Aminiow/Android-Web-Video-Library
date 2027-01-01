@@ -1,0 +1,164 @@
+<resources>
+    <string name="app_name">کتابخانه ویدیو</string>
+
+    <!-- Notification -->
+    <string name="notif_channel">کتابخانه ویدیو</string>
+    <string name="notif_running">کتابخانه ویدیو در حال اجراست</string>
+    <string name="notif_starting">در حال راه‌اندازی سرور…</string>
+    <string name="notif_error">خطای سرور: %1$s</string>
+
+    <!-- Bottom navigation -->
+    <string name="nav_home">خانه</string>
+    <string name="nav_library">کتابخانه</string>
+    <string name="nav_upload">بارگذاری</string>
+    <string name="nav_settings">تنظیمات</string>
+
+    <!-- Home -->
+    <string name="home_title">کتابخانه ویدیو</string>
+    <string name="home_subtitle">پخش شخصی‌سازی‌شده روی گوشی شما</string>
+    <string name="status_stopped">●  متوقف</string>
+    <string name="status_starting">●  در حال شروع…</string>
+    <string name="status_running">●  در حال اجرا</string>
+    <string name="status_failed">●  ناموفق</string>
+    <string name="status_stopped_desc">سرور خاموش است. یک پوشه انتخاب کنید و شروع را بزنید.</string>
+    <string name="status_starting_desc">در حال بالا آوردن سرور داخلی…</string>
+    <string name="status_running_desc">این نشانی‌ها را در وای‌فای یا شبکه خود به اشتراک بگذارید.</string>
+    <string name="status_failed_desc">سرور نتوانست شروع شود: %1$s</string>
+    <string name="btn_start">شروع سرور</string>
+    <string name="btn_stop">توقف</string>
+    <string name="pending_title">تغییرات تنظیمات در انتظار اعمال</string>
+    <string name="pending_desc">شما تنظیمی را تغییر داده‌اید که به راه‌اندازی مجدد نیاز دارد. تا زمانی که دوباره راه‌اندازی نکنید، سرور با مقادیر قبلی به کار ادامه می‌دهد.</string>
+    <string name="restart_now">اکنون راه‌اندازی مجدد</string>
+    <string name="restart_later">بعداً</string>
+    <string name="restart_required">برای اعمال تغییرات راه‌اندازی مجدد لازم است</string>
+    <string name="access_title">نشانی‌ها</string>
+    <string name="access_hint">برای باز کردن روی نشانی بزنید · برای کپی انگشت خود را نگه دارید</string>
+    <string name="access_hint_stopped">این نشانی‌ها پس از اجرای سرور کار می‌کنند.</string>
+    <string name="copy_address">کپی نشانی</string>
+    <string name="open_address">باز کردن در مرورگر</string>
+    <string name="no_network">هیچ شبکه فعالی یافت نشد. به وای‌فای یا داده همراه وصل شوید و دوباره تلاش کنید.</string>
+    <string name="net_link_local">محدود</string>
+    <string name="copied">کپی شد</string>
+    <string name="no_browser">هیچ مرورگری در دسترس نیست</string>
+    <string name="err_no_folder">ابتدا یک پوشه ویدیو انتخاب کنید</string>
+    <string name="err_weak_password">برای ایمن‌سازی سرور یک رمز مدیر (حداقل ۶ نویسه) تنظیم کنید</string>
+    <string name="err_tree_path">استفاده از این پوشه ممکن است به دسترسی «همه فایل‌ها» نیاز داشته باشد (راهنما را ببینید)</string>
+
+    <!-- Library -->
+    <string name="lib_need_server">برای مرور، سرور را شروع کنید</string>
+    <string name="lib_need_server_desc">کتابخانه در رابط وب قرار دارد. از بخش خانه سرور را روشن کنید.</string>
+    <string name="lib_title">کتابخانه</string>
+    <string name="lib_hint">برای باز کردن پخش‌کننده وب، روی ویدیو بزنید</string>
+    <string name="lib_search">جستجوی ویدیو</string>
+    <string name="lib_refresh">نوسازی</string>
+    <string name="lib_count">%1$d ویدیو</string>
+    <string name="lib_off_desc">فهرست از سرور داخلی خوانده می‌شود. ابتدا از بخش خانه آن را روشن کنید.</string>
+    <string name="lib_empty_title">ویدیویی یافت نشد</string>
+    <string name="lib_empty_desc">سرور در حال اجراست، اما پوشه ویدیو هیچ فایل قابل پخشی ندارد.</string>
+    <string name="lib_error_title">اتصال به سرور ممکن نیست</string>
+    <string name="lib_error_desc">مطمئن شوید سرور در حال اجراست و این دستگاه به نشانی آن دسترسی دارد.</string>
+    <string name="lib_retry">تلاش دوباره</string>
+    <string name="lib_no_match_title">موردی یافت نشد</string>
+    <string name="lib_no_match_desc">هیچ نام ویدیویی این متن را ندارد. برای دیدن همه، جستجو را پاک کنید.</string>
+
+    <!-- Upload -->
+    <string name="upload_need_server">سرور باید در حال اجرا باشد</string>
+    <string name="upload_need_server_desc">بارگذاری از طریق رابط وب انجام می‌شود. سرور را شروع کنید، سپس از مرورگر ویدیو اضافه کنید.</string>
+    <string name="upload_open_browser">باز کردن صفحه بارگذاری در مرورگر</string>
+    <string name="upload_title">بارگذاری ویدیو</string>
+    <string name="upload_subtitle">فایل را مستقیم در پوشه ویدیوی سرور ذخیره می‌کند.</string>
+    <string name="upload_off_desc">یک فایل انتخاب کنید و به سرور بفرستید. ابتدا سرور را از بخش خانه روشن کنید.</string>
+    <string name="upload_pick_label">فایل انتخاب‌شده</string>
+    <string name="upload_pick">انتخاب ویدیو</string>
+    <string name="upload_no_file">فایلی انتخاب نشده</string>
+    <string name="upload_no_file_desc">برای بارگذاری، یک ویدیو از دستگاه خود انتخاب کنید.</string>
+    <string name="upload_file_size">حجم: %1$s</string>
+    <string name="upload_file_size_unknown">حجم اعلام‌شده از سوی سیستم نامشخص است</string>
+    <string name="upload_token_label">نشانه بارگذاری (اختیاری)</string>
+    <string name="upload_token_hint">اگر بارگذاری نباید با حساب مدیر انجام شود، نشانه‌ای را که در پنل مدیر صادر شده بچسبانید</string>
+    <string name="upload_start">بارگذاری</string>
+    <string name="upload_progress">در حال بارگذاری… %1$d%%</string>
+    <string name="upload_progress_unknown">در حال بارگذاری… %1$s ارسال شد</string>
+    <string name="upload_success">بارگذاری کامل شد</string>
+    <string name="upload_failed">بارگذاری ناموفق بود: اتصال به سرور ممکن نیست</string>
+    <string name="upload_auth_required">وارد شدن به حساب مدیر یا یک نشانه بارگذاری معتبر لازم است</string>
+    <string name="upload_disabled">بارگذاری توسط مدیر غیرفعال شده است</string>
+    <string name="upload_rejected">سرور این بارگذاری را رد کرد</string>
+    <string name="upload_too_large">حجم فایل از حد مجاز سرور بیشتر است</string>
+    <string name="upload_unknown">سرور بارگذاری را تأیید نکرد. پوشه را بررسی کنید یا از صفحه مرورگر استفاده کنید.</string>
+    <string name="upload_pick_first">ابتدا یک فایل ویدیو انتخاب کنید</string>
+    <string name="upload_no_picker">دستگاه انتخاب‌گر سند ندارد</string>
+    <string name="upload_note">سرور فقط از مدیر وارد‌شده یا با نشانه موقت بارگذاری را می‌پذیرد. این صفحه با مشخصات مدیرِ بخش تنظیمات وارد می‌شود؛ اگر ترجیح می‌دهید یک نشانه بچسبانید. همیشه می‌توانید از صفحه بارگذاری مرورگر استفاده کنید.</string>
+
+    <!-- Settings -->
+    <string name="settings_title">تنظیمات</string>
+    <string name="group_appearance">ظاهر</string>
+    <string name="theme_label">پوسته</string>
+    <string name="theme_light">روشن</string>
+    <string name="theme_dark">تیره</string>
+    <string name="theme_system">سیستم</string>
+    <string name="group_language">زبان</string>
+    <string name="language_label">زبان برنامه</string>
+    <string name="lang_en">انگلیسی</string>
+    <string name="lang_fa">فارسی</string>
+    <string name="group_website">رابط وب‌سایت</string>
+    <string name="ui_label">سبک رابط وب</string>
+    <string name="ui_legacy">قدیمی (پیش‌فرض)</string>
+    <string name="ui_modern">مدرن</string>
+    <string name="ui_hint">شکل صفحات وب را در دستگاه‌های متصل انتخاب کنید. در شروع بعدی اعمال می‌شود.</string>
+    <string name="group_server">سرور</string>
+    <string name="port_label">پورت</string>
+    <string name="port_random">تصادفی</string>
+    <string name="port_random_toast">پورت آزاد %1$d انتخاب شد</string>
+    <string name="port_in_use">پورت %1$d در حال استفاده است</string>
+    <string name="port_none_free">پورت آزادی یافت نشد</string>
+    <string name="port_busy_title">پورت در حال استفاده است</string>
+    <string name="port_busy_msg">پورت %1$d توسط سرویس دیگری اشغال شده است. پورت دیگری انتخاب کنید یا از پورت تصادفی آزاد استفاده کنید.</string>
+    <string name="port_use_random">استفاده از پورت تصادفی</string>
+    <string name="cancel">لغو</string>
+    <string name="folder_label">پوشه ویدیو</string>
+    <string name="folder_browse">انتخاب</string>
+    <string name="exposure_label">دسترسی‌پذیری</string>
+    <string name="exposure_lan">شبکه محلی</string>
+    <string name="exposure_local">فقط این دستگاه</string>
+    <string name="exposure_internet">اینترنت</string>
+    <string name="exposure_hint">شبکه محلی در شبکه شما قابل دسترسی است، «فقط این دستگاه» فقط روی همین گوشی، و «اینترنت» به تونل جداگانه نیاز دارد.</string>
+    <string name="group_background">اجرا در پس‌زمینه</string>
+    <string name="battery_desc">به برنامه اجازه دهید بهینه‌سازی باتری را نادیده بگیرد تا سرور با خاموشی صفحه به کار ادامه دهد.</string>
+    <string name="battery_open">غیرفعال کردن بهینه‌سازی باتری</string>
+    <string name="battery_ok">بهینه‌سازی باتری از قبل برای این برنامه غیرفعال است</string>
+    <string name="battery_unavailable">تنظیمات باتری در این دستگاه در دسترس نیست</string>
+    <string name="power_saver_label">محدودسازی ورودی/خروجی کم‌مصرف</string>
+    <string name="group_upload">بارگذاری و امنیت</string>
+    <string name="admin_hint">حساب مدیر می‌تواند وارد رابط وب شود، ویدیو بارگذاری کند و نشانه‌های موقت بارگذاری را بسازد یا باطل کند.</string>
+    <string name="admin_user_label">نام کاربری مدیر</string>
+    <string name="admin_pass_label">رمز مدیر (حداقل ۶ نویسه)</string>
+    <string name="global_textbox_label">جعبه متن سراسری (تخته هم‌زمان)</string>
+    <string name="group_media">پردازش رسانه</string>
+    <string name="media_desc">ویدیوها مستقیماً پخش می‌شوند. در صورت پشتیبانی سرور، تبدیل و ساخت تصویر بندانگشتی به‌صورت خودکار انجام می‌شود.</string>
+    <string name="group_cache">حافظه نهان و داده</string>
+    <string name="cache_desc">داده‌های وب ذخیره‌شده توسط این برنامه را پاک کنید.</string>
+    <string name="cache_clear">پاک کردن حافظه نهان</string>
+    <string name="cache_cleared">حافظه نهان پاک شد</string>
+    <string name="logs_open">مشاهده رویدادها</string>
+    <string name="group_about">درباره و راهنما</string>
+    <string name="about_desc">کتابخانه ویدیو یک سرور وب خصوصی روی این دستگاه اجرا می‌کند تا هر گوشی، تبلت یا تلویزیونی در شبکه شما بتواند مجموعه شما را پخش کند.</string>
+    <string name="about_version">نسخه %1$s</string>
+
+    <!-- Logs -->
+    <string name="logs_title">رویدادها</string>
+    <string name="logs_search">جستجو در رویدادها</string>
+    <string name="logs_category">دسته</string>
+    <string name="logs_category_all">همه دسته‌ها</string>
+    <string name="logs_level_all">همه</string>
+    <string name="logs_level_info">اطلاع</string>
+    <string name="logs_level_warn">هشدار</string>
+    <string name="logs_level_error">خطا</string>
+    <string name="logs_level_debug">دیباگ</string>
+    <string name="logs_refresh">نوسازی</string>
+    <string name="logs_copy_visible">کپی موارد نمایش‌داده‌شده</string>
+    <string name="logs_clear">پاک کردن</string>
+    <string name="logs_empty">هیچ رویدادی برای نمایش نیست.</string>
+    <string name="logs_load_failed">رویدادها بارگذاری نشدند. مطمئن شوید سرور در حال اجراست.</string>
+    <string name="logs_need_server">برای دیدن رویدادها سرور را شروع کنید.</string>
+</resources>

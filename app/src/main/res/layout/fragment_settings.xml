@@ -1,0 +1,218 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.core.widget.NestedScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/bg"
+    android:clipToPadding="false"
+    android:scrollbars="none">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="16dp">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="16dp"
+            android:text="@string/settings_title"
+            android:textColor="@color/text"
+            android:textSize="26sp"
+            android:textStyle="bold" />
+
+        <!-- Appearance -->
+        <com.google.android.material.card.MaterialCardView
+            style="@style/Card" android:layout_width="match_parent" android:layout_height="wrap_content">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+                <TextView style="@style/SectionTitle" android:text="@string/group_appearance" />
+                <TextView style="@style/FieldLabel" android:text="@string/theme_label" />
+                <com.google.android.material.button.MaterialButtonToggleGroup
+                    android:id="@+id/tgTheme" android:layout_width="match_parent" android:layout_height="wrap_content"
+                    app:selectionRequired="true" app:singleSelection="true">
+                    <com.google.android.material.button.MaterialButton android:id="@+id/btnThemeLight"
+                        style="@style/Widget.Material3.Button.OutlinedButton" android:layout_width="0dp" android:layout_weight="1"
+                        android:layout_height="wrap_content" android:text="@string/theme_light" android:textSize="12sp" />
+                    <com.google.android.material.button.MaterialButton android:id="@+id/btnThemeDark"
+                        style="@style/Widget.Material3.Button.OutlinedButton" android:layout_width="0dp" android:layout_weight="1"
+                        android:layout_height="wrap_content" android:text="@string/theme_dark" android:textSize="12sp" />
+                    <com.google.android.material.button.MaterialButton android:id="@+id/btnThemeSystem"
+                        style="@style/Widget.Material3.Button.OutlinedButton" android:layout_width="0dp" android:layout_weight="1"
+                        android:layout_height="wrap_content" android:text="@string/theme_system" android:textSize="12sp" />
+                </com.google.android.material.button.MaterialButtonToggleGroup>
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <!-- Language -->
+        <com.google.android.material.card.MaterialCardView
+            style="@style/Card" android:layout_width="match_parent" android:layout_height="wrap_content">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+                <TextView style="@style/SectionTitle" android:text="@string/group_language" />
+                <TextView style="@style/FieldLabel" android:text="@string/language_label" />
+                <com.google.android.material.button.MaterialButtonToggleGroup
+                    android:id="@+id/tgLang" android:layout_width="match_parent" android:layout_height="wrap_content"
+                    app:selectionRequired="true" app:singleSelection="true">
+                    <com.google.android.material.button.MaterialButton android:id="@+id/btnLangEn"
+                        style="@style/Widget.Material3.Button.OutlinedButton" android:layout_width="0dp" android:layout_weight="1"
+                        android:layout_height="wrap_content" android:text="@string/lang_en" android:textSize="13sp" />
+                    <com.google.android.material.button.MaterialButton android:id="@+id/btnLangFa"
+                        style="@style/Widget.Material3.Button.OutlinedButton" android:layout_width="0dp" android:layout_weight="1"
+                        android:layout_height="wrap_content" android:text="@string/lang_fa" android:textSize="13sp" />
+                </com.google.android.material.button.MaterialButtonToggleGroup>
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <!-- Website interface -->
+        <com.google.android.material.card.MaterialCardView
+            style="@style/Card" android:layout_width="match_parent" android:layout_height="wrap_content">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+                <TextView style="@style/SectionTitle" android:text="@string/group_website" />
+                <TextView style="@style/FieldLabel" android:text="@string/ui_label" />
+                <com.google.android.material.button.MaterialButtonToggleGroup
+                    android:id="@+id/tgUi" android:layout_width="match_parent" android:layout_height="wrap_content"
+                    app:selectionRequired="true" app:singleSelection="true">
+                    <com.google.android.material.button.MaterialButton android:id="@+id/btnUiLegacy"
+                        style="@style/Widget.Material3.Button.OutlinedButton" android:layout_width="0dp" android:layout_weight="1"
+                        android:layout_height="wrap_content" android:text="@string/ui_legacy" android:textSize="13sp" />
+                    <com.google.android.material.button.MaterialButton android:id="@+id/btnUiModern"
+                        style="@style/Widget.Material3.Button.OutlinedButton" android:layout_width="0dp" android:layout_weight="1"
+                        android:layout_height="wrap_content" android:text="@string/ui_modern" android:textSize="13sp" />
+                </com.google.android.material.button.MaterialButtonToggleGroup>
+                <TextView style="@style/FieldHint" android:text="@string/ui_hint" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <!-- Server -->
+        <com.google.android.material.card.MaterialCardView
+            style="@style/Card" android:layout_width="match_parent" android:layout_height="wrap_content">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+                <TextView style="@style/SectionTitle" android:text="@string/group_server" />
+                <com.google.android.material.textfield.TextInputLayout
+                    android:id="@+id/tilPort"
+                    style="@style/Input" android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:layout_marginBottom="14dp" android:hint="@string/port_label">
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/etPort" android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:inputType="number" android:maxLines="1" android:textColor="@color/text" />
+                </com.google.android.material.textfield.TextInputLayout>
+                <com.google.android.material.button.MaterialButton android:id="@+id/btnRandomPort"
+                    style="@style/Widget.Material3.Button.OutlinedButton" android:layout_width="wrap_content"
+                    android:layout_height="wrap_content" android:layout_marginTop="4dp"
+                    android:layout_marginBottom="14dp" android:text="@string/port_random" app:cornerRadius="14dp" />
+
+                <TextView style="@style/FieldLabel" android:text="@string/folder_label" />
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:gravity="bottom" android:orientation="horizontal">
+                    <com.google.android.material.textfield.TextInputLayout
+                        style="@style/Input" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content">
+                        <com.google.android.material.textfield.TextInputEditText
+                            android:id="@+id/etPath" android:layout_width="match_parent" android:layout_height="wrap_content"
+                            android:inputType="textUri" android:maxLines="1" android:textColor="@color/text" />
+                    </com.google.android.material.textfield.TextInputLayout>
+                    <com.google.android.material.button.MaterialButton android:id="@+id/btnBrowse"
+                        style="@style/Widget.Material3.Button.TonalButton" android:layout_width="wrap_content"
+                        android:layout_height="wrap_content" android:layout_marginStart="8dp"
+                        android:text="@string/folder_browse" app:cornerRadius="14dp" />
+                </LinearLayout>
+
+                <TextView style="@style/FieldLabel" android:text="@string/exposure_label" />
+                <com.google.android.material.button.MaterialButtonToggleGroup
+                    android:id="@+id/tgMode" android:layout_width="match_parent" android:layout_height="wrap_content"
+                    app:selectionRequired="true" app:singleSelection="true">
+                    <com.google.android.material.button.MaterialButton android:id="@+id/btnLan"
+                        style="@style/Widget.Material3.Button.OutlinedButton" android:layout_width="0dp" android:layout_weight="1"
+                        android:layout_height="wrap_content" android:text="@string/exposure_lan" android:textSize="12sp" />
+                    <com.google.android.material.button.MaterialButton android:id="@+id/btnLocal"
+                        style="@style/Widget.Material3.Button.OutlinedButton" android:layout_width="0dp" android:layout_weight="1"
+                        android:layout_height="wrap_content" android:text="@string/exposure_local" android:textSize="12sp" />
+                    <com.google.android.material.button.MaterialButton android:id="@+id/btnInternet"
+                        style="@style/Widget.Material3.Button.OutlinedButton" android:layout_width="0dp" android:layout_weight="1"
+                        android:layout_height="wrap_content" android:text="@string/exposure_internet" android:textSize="12sp" />
+                </com.google.android.material.button.MaterialButtonToggleGroup>
+                <TextView style="@style/FieldHint" android:text="@string/exposure_hint" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <!-- Background operation -->
+        <com.google.android.material.card.MaterialCardView
+            style="@style/Card" android:layout_width="match_parent" android:layout_height="wrap_content">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+                <TextView style="@style/SectionTitle" android:text="@string/group_background" />
+                <TextView style="@style/FieldHint" android:text="@string/battery_desc" />
+                <com.google.android.material.button.MaterialButton android:id="@+id/btnBattery"
+                    style="@style/Widget.Material3.Button.TonalButton" android:layout_width="wrap_content"
+                    android:layout_height="wrap_content" android:layout_marginTop="10dp"
+                    android:text="@string/battery_open" app:cornerRadius="14dp" />
+                <com.google.android.material.materialswitch.MaterialSwitch
+                    android:id="@+id/swPowerSaver" android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp" android:text="@string/power_saver_label" android:textColor="@color/text" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <!-- Upload & security -->
+        <com.google.android.material.card.MaterialCardView
+            style="@style/Card" android:layout_width="match_parent" android:layout_height="wrap_content">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+                <TextView style="@style/SectionTitle" android:text="@string/group_upload" />
+                <TextView style="@style/FieldHint" android:text="@string/admin_hint" />
+                <com.google.android.material.textfield.TextInputLayout
+                    style="@style/Input" android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp" android:layout_marginBottom="12dp" android:hint="@string/admin_user_label">
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/etAdminUser" android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:inputType="text" android:maxLines="1" android:textColor="@color/text" />
+                </com.google.android.material.textfield.TextInputLayout>
+                <com.google.android.material.textfield.TextInputLayout
+                    style="@style/Input" android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:hint="@string/admin_pass_label" app:passwordToggleEnabled="true">
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/etAdminPass" android:layout_width="match_parent" android:layout_height="wrap_content"
+                        android:inputType="textPassword" android:maxLines="1" android:textColor="@color/text" />
+                </com.google.android.material.textfield.TextInputLayout>
+                <com.google.android.material.materialswitch.MaterialSwitch
+                    android:id="@+id/swTextBox" android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp" android:text="@string/global_textbox_label" android:textColor="@color/text" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <!-- Media processing -->
+        <com.google.android.material.card.MaterialCardView
+            style="@style/Card" android:layout_width="match_parent" android:layout_height="wrap_content">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+                <TextView style="@style/SectionTitle" android:text="@string/group_media" />
+                <TextView style="@style/FieldHint" android:text="@string/media_desc" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <!-- Data: cache + logs -->
+        <com.google.android.material.card.MaterialCardView
+            style="@style/Card" android:layout_width="match_parent" android:layout_height="wrap_content">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+                <TextView style="@style/SectionTitle" android:text="@string/group_cache" />
+                <TextView style="@style/FieldHint" android:text="@string/cache_desc" />
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp" android:orientation="horizontal">
+                    <com.google.android.material.button.MaterialButton android:id="@+id/btnClearCache"
+                        style="@style/Widget.Material3.Button.OutlinedButton" android:layout_width="0dp" android:layout_weight="1"
+                        android:layout_height="wrap_content" android:text="@string/cache_clear" app:cornerRadius="14dp" />
+                    <com.google.android.material.button.MaterialButton android:id="@+id/btnOpenLogs"
+                        style="@style/Widget.Material3.Button.TonalButton" android:layout_width="0dp" android:layout_weight="1"
+                        android:layout_height="wrap_content" android:layout_marginStart="8dp"
+                        android:text="@string/logs_open" app:cornerRadius="14dp" />
+                </LinearLayout>
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <!-- About -->
+        <com.google.android.material.card.MaterialCardView
+            style="@style/Card" android:layout_width="match_parent" android:layout_height="wrap_content">
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+                <TextView style="@style/SectionTitle" android:text="@string/group_about" />
+                <TextView style="@style/FieldHint" android:text="@string/about_desc" />
+                <TextView android:id="@+id/tvVersion" android:layout_width="match_parent" android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp" android:textColor="@color/text_dim" android:textSize="12sp" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+    </LinearLayout>
+</androidx.core.widget.NestedScrollView>

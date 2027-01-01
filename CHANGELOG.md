@@ -3,6 +3,29 @@
 All notable changes to **Android Web Video Library** are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/).
 
+## [4.0.1] - 2027-01-01
+
+### Added
+- **On-device audio/subtitle track switching via ffmpeg-kit.** The app now bundles the ffmpeg-kit native library (FFmpeg 7.1.7) and bridges it to the Python backend (`FFmpegBridge.kt` → `media.py`), enabling audio-track selection and WebVTT extraction of embedded / sidecar subtitles directly on the phone. **Limitation:** the bundled ffmpeg-kit AAR ships native libs for **arm64-v8a and x86_64 only**, so on-device track switching works on those ABIs; armeabi-v7a and x86 builds stream video but fall back to direct streaming without track switching.
+- **Port availability check + random port.** Before starting, the app verifies the chosen port is free; if it is in use it shows an alert and offers to pick a random available port. A **Random** button in Settings auto-selects a free port.
+- **Native Library & Upload screens.** Library (RecyclerView) and Upload (streaming) are now real app screens instead of web pages loaded in a WebView.
+- **Dual web UIs.** A **Legacy** UI (optimized for TVs / older browsers) alongside the **Modern** glassmorphism UI, switchable via `?mode=legacy` / `?mode=modern` or a cookie.
+- **Player sticky top bar** with a **hide** button and a **stretch/fullscreen** button that fills the page with the video + subtitle area (with an exit/disable control).
+- **Multi-ABI release matrix** shipping universal + arm64-v8a + armeabi-v7a + x86 + x86_64 APKs.
+
+### Changed
+- **Legacy UI is now the default** web interface.
+- Both the Legacy and Modern UIs are rebuilt on the mature `web_media_live_3.5.3` design.
+- **Modular backend:** the single-file Python was refactored into `server.py`, `config.py`, `media.py`, `auth.py`, `logging_mod.py`, `ui_legacy.py`, `ui_modern.py`.
+- **Player display:** full filenames are shown with word-wrap (no truncation), and native HTML5 `<track>` elements (plus an audio-track selector) are attached to the `<video>` so modern browsers render subtitles natively.
+- **Live CPU/RAM stats** are shown in the UI, with CPU sampled from a Kotlin `/proc/self/stat` per-process sampler.
+
+### Removed
+- **mDNS advertising** — the `{name}.video-library.local` name is gone; connect with the direct IP + port only.
+
+### Fixed
+- **CPU% now displays correctly on-device** via the Kotlin `/proc/self/stat` sampler (the method Android/MIUI permits for apps).
+
 ## [3.1.0] - 2026-12-31
 
 ### Added
@@ -44,4 +67,5 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ### Added
 - Baseline port of the stable `web_media_live_3.5.3` engine to an Android foreground service: video scanning, ffprobe track detection, WebVTT extraction, HTTP Range streaming, and the browser player.
 
+[4.0.1]: https://github.com/Aminiow/Android-Web-Video-Library/releases/tag/v4.0.1
 [3.1.0]: https://github.com/Aminiow/Android-Web-Video-Library/releases/tag/v3.1.0

@@ -20,6 +20,7 @@ def hasKeystore = ksFile != null && ksFile.exists()
 android {
     namespace 'com.webmedialive.library'
     compileSdk 36
+    ndkVersion "27.3.13750724"   // r27d, installed under Sdk/ndk/27.3.13750724
 
     signingConfigs {
         if (hasKeystore) {
@@ -37,7 +38,7 @@ android {
         minSdk 26          // Chaquopy needs >=24, so a minSdk-21 legacy flavor is not possible here
         targetSdk 36
         versionCode 5
-        versionName "3.1.0"
+        versionName "4.0.1"
 
         ndk {
             // Chaquopy builds the embedded Python runtime for these ABIs;
@@ -46,8 +47,12 @@ android {
         }
     }
 
-    // Multi-ABI release matrix (IranPostTracker style). Chaquopy builds the
-    // embedded Python runtime per ABI; the universal APK carries all of them.
+    // Multi-ABI release matrix. Chaquopy builds the embedded Python runtime per
+    // ABI; the universal APK carries all of them. NOTE: the bundled ffmpeg-kit
+    // AAR ships native libs for arm64-v8a + x86_64 only, so on-device audio /
+    // subtitle track switching works on those ABIs; armeabi-v7a and x86 still
+    // stream video but fall back to direct streaming without ffmpeg-kit (the
+    // FFmpegBridge reports unavailable and the backend degrades gracefully).
     splits {
         abi {
             enable true
@@ -99,9 +104,13 @@ android {
     }
 }
 
-// Chaquopy 17.x new DSL. Pure-Python wheels only (no NDK on this machine):
-// cryptography + psutil are intentionally omitted — the Python backend degrades
-// gracefully (plaintext settings, no CPU/RAM stats) when they are absent.
+// Chaquopy 17.x. Pure-Python wheels only here: cryptography + psutil have
+// prebuilt Android wheels on pypi.chaquo.com but Windows Defender locks the
+// downloaded wheel during pip's unpack (WinError 32) and adding an exclusion
+// needs admin, so they are omitted. The Python backend degrades gracefully
+// (plaintext settings, /proc CPU/RAM) without them. ffmpeg on-device is NOT a
+// pip package; it is provided by the ffmpeg-kit NATIVE library (see deps),
+// bridged to Python via FFmpegBridge.kt, which bypasses Android's exec() ban.
 chaquopy {
     defaultConfig {
         version "3.11"
@@ -121,8 +130,15 @@ dependencies {
     implementation 'com.google.android.material:material:1.12.0'
     implementation 'androidx.constraintlayout:constraintlayout:2.1.4'
     implementation 'androidx.lifecycle:lifecycle-service:2.8.4'
+    implementation 'androidx.lifecycle:lifecycle-runtime-ktx:2.8.4'
     implementation 'androidx.documentfile:documentfile:1.0.1'
+    implementation 'androidx.fragment:fragment-ktx:1.8.2'
 
-    // JmDNS: advertises {random-id}.video-library.local over mDNS (see README).
-    implementation 'org.jmdns:jmdns:3.5.9'
+    // ffmpeg-kit "full" (FFmpeg 7.1.7): bundles libffmpeg + libffprobe native
+    // libs for arm64-v8a + x86_64. Distributed via GitHub Packages (not
+    // reachable from the build host), so it ships as a local AAR. smart-exception
+    // is its only runtime dependency and IS on Maven Central.
+    implementation files('libs/ffmpeg-kit-full-7.1.7.aar')
+    implementation 'com.arthenica:smart-exception-common:0.2.1'
+    implementation 'com.arthenica:smart-exception-java:0.2.1'
 }

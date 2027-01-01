@@ -6,7 +6,6 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
-import android.net.wifi.WifiManager
 import android.os.Build
 import android.util.Log
 import androidx.core.app.NotificationCompat
@@ -20,15 +19,13 @@ import kotlin.concurrent.thread
 /**
  * Foreground service that runs the embedded Video Library server.
  *
- * The Flask + Socket.IO backend lives in app/src/main/python/web_media_live_combined.py
- * (a merge of every version in ../Sources). Chaquopy boots CPython inside the APK, we
- * call configure() then start_server() on a worker thread, and advertise mDNS via JmDNS.
+ * The Flask + Socket.IO backend lives in app/src/main/python/server.py (new V4 entry).
+ * Chaquopy boots CPython inside the APK; we call configure(json) then start_server() on a
+ * worker thread. V4 uses direct IP + port only (mDNS removed per spec section 8).
  */
 class ServerService : LifecycleService() {
 
     private lateinit var prefs: Prefs
-    private var mdns: MdnsAdvertiser? = null
-    private var multicastLock: WifiManager.MulticastLock? = null
     private var serverThread: Thread? = null
     private var module: PyObject? = null
 
@@ -39,15 +36,13 @@ class ServerService : LifecycleService() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        super.onStartCommand(intent, flags, startId)
         if (intent?.action == ACTION_STOP) {
             stopSelf()
             return START_NOT_STICKY
         }
-        startForeground(NOTIF_ID, buildNotification("Starting…"))
-
-        // Multicast lock is required for JmDNS broadcasts to leave/arrive while dozing.
-        val wifi = applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
-        multicastLock = wifi.createMulticastLock("wml_mdns").apply { setReferenceCounted(false); acquire() }
+        ServerRuntime.status.postValue(ServerRuntime.Status.STARTING)
+        startForeground(NOTIF_ID, buildNotification(getString(R.string.notif_starting)))
 
         startPythonServer()
         return START_STICKY
@@ -57,11 +52,19 @@ class ServerService : LifecycleService() {
         serverThread = thread(name = "wml-server") {
             try {
                 val py = Python.getInstance()
-                val mod = py.getModule("web_media_live_combined")
+                val mod = py.getModule("server")
                 module = mod
+
+                // SELinux blocks /proc/stat & /proc/loadavg for apps on MIUI/Android 16,
+                // so the Python CPU fallbacks return None on-device. Start the Kotlin
+                // /proc/self/stat sampler (idempotent — runs only once) so media can read
+                // a real per-process CPU% via SystemStats.cpuPercent().
+                SystemStats.start()
 
                 // Hand all user settings to Python as a JSON string (Chaquopy maps a
                 // Java Map to a Java object without .items(); a String is safest).
+                // Keys below are the backend contract — do not rename. ui_mode is an
+                // additive key the backend ignores unless it opts in.
                 val cfgJson = org.json.JSONObject()
                     .put("video_path", prefs.videoPath)
                     .put("port", prefs.port)
@@ -72,21 +75,22 @@ class ServerService : LifecycleService() {
                     .put("global_textbox", prefs.globalTextBoxEnabled)
                     .put("power_saver", prefs.powerSaver)
                     .put("data_dir", filesDir.absolutePath)
+                    .put("ui_mode", prefs.uiMode)
                     .toString()
                 mod.callAttr("configure", cfgJson)
 
-                if (prefs.mdnsEnabled) {
-                    mdns = MdnsAdvertiser(
-                        applicationContext.getSystemService(Context.WIFI_SERVICE) as WifiManager
-                    ).also { it.start(prefs.mdnsId, prefs.port) }
-                }
-
+                prefs.markApplied()
+                ServerRuntime.lastError = null
+                ServerRuntime.status.postValue(ServerRuntime.Status.RUNNING)
                 updateNotification(lanUrl())
+
                 // start_server() blocks until stop_server() is called from onDestroy.
                 mod.callAttr("start_server")
             } catch (e: Throwable) {
                 Log.e(TAG, "server crashed", e)
-                updateNotification("Server error: ${e.message}")
+                ServerRuntime.lastError = e.message
+                ServerRuntime.status.postValue(ServerRuntime.Status.FAILED)
+                updateNotification(getString(R.string.notif_error, e.message ?: ""))
             }
         }
     }
@@ -116,9 +120,9 @@ class ServerService : LifecycleService() {
 
     override fun onDestroy() {
         try { module?.callAttr("stop_server") } catch (_: Exception) {}
-        mdns?.stop(); mdns = null
-        try { multicastLock?.release() } catch (_: Exception) {}
         serverThread = null
+        prefs.clearApplied()
+        ServerRuntime.status.postValue(ServerRuntime.Status.STOPPED)
         super.onDestroy()
     }
 

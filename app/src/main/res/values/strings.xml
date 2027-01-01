@@ -1,5 +1,164 @@
 <resources>
     <string name="app_name">Video Library</string>
+
+    <!-- Notification -->
     <string name="notif_channel">Video Library Server</string>
     <string name="notif_running">Video Library server running</string>
+    <string name="notif_starting">Starting the server…</string>
+    <string name="notif_error">Server error: %1$s</string>
+
+    <!-- Bottom navigation -->
+    <string name="nav_home">Home</string>
+    <string name="nav_library">Library</string>
+    <string name="nav_upload">Upload</string>
+    <string name="nav_settings">Settings</string>
+
+    <!-- Home -->
+    <string name="home_title">Video Library</string>
+    <string name="home_subtitle">Self-hosted streaming on your phone</string>
+    <string name="status_stopped">●  Stopped</string>
+    <string name="status_starting">●  Starting…</string>
+    <string name="status_running">●  Running</string>
+    <string name="status_failed">●  Failed</string>
+    <string name="status_stopped_desc">The server is off. Choose a folder and press Start.</string>
+    <string name="status_starting_desc">Booting the embedded server…</string>
+    <string name="status_running_desc">Share these addresses on your Wi-Fi or network.</string>
+    <string name="status_failed_desc">The server could not start: %1$s</string>
+    <string name="btn_start">Start server</string>
+    <string name="btn_stop">Stop</string>
+    <string name="pending_title">Configuration changes pending</string>
+    <string name="pending_desc">You changed a setting that needs a restart. The server keeps running with the old values until you restart it.</string>
+    <string name="restart_now">Restart now</string>
+    <string name="restart_later">Later</string>
+    <string name="restart_required">Restart required to apply changes</string>
+    <string name="access_title">Addresses</string>
+    <string name="access_hint">Tap an address to open it · long-press to copy</string>
+    <string name="access_hint_stopped">These addresses work once the server is running.</string>
+    <string name="copy_address">Copy address</string>
+    <string name="open_address">Open in browser</string>
+    <string name="no_network">No active network found. Connect to Wi-Fi or mobile data, then try again.</string>
+    <string name="net_link_local">Limited</string>
+    <string name="copied">Copied</string>
+    <string name="no_browser">No browser available</string>
+    <string name="err_no_folder">Choose a video folder first</string>
+    <string name="err_weak_password">Set an admin password (6+ characters) to secure the server</string>
+    <string name="err_tree_path">Using this folder may need All-files access (see Help)</string>
+
+    <!-- Library -->
+    <string name="lib_need_server">Start the server to browse</string>
+    <string name="lib_need_server_desc">The library lives in the web interface. Turn the server on from the Home tab.</string>
+    <string name="lib_title">Library</string>
+    <string name="lib_hint">Tap a video to open the web player</string>
+    <string name="lib_search">Search videos</string>
+    <string name="lib_refresh">Refresh</string>
+    <string name="lib_count">%1$d videos</string>
+    <string name="lib_off_desc">The list is read from the built-in server. Turn it on from the Home tab.</string>
+    <string name="lib_empty_title">No videos found</string>
+    <string name="lib_empty_desc">The server is running, but its video folder has no playable files yet.</string>
+    <string name="lib_error_title">Cannot reach the server</string>
+    <string name="lib_error_desc">Make sure the server is running and this device can reach its address.</string>
+    <string name="lib_retry">Try again</string>
+    <string name="lib_no_match_title">No matches</string>
+    <string name="lib_no_match_desc">No video name contains that text. Clear the search to see everything.</string>
+
+    <!-- Upload -->
+    <string name="upload_need_server">The server must be running</string>
+    <string name="upload_need_server_desc">Uploads happen through the web interface. Start the server, then add videos from your browser.</string>
+    <string name="upload_open_browser">Open upload page in browser</string>
+    <string name="upload_title">Upload a video</string>
+    <string name="upload_subtitle">Sends the file straight into the server\'s video folder.</string>
+    <string name="upload_off_desc">Pick a file and send it to the server. Turn the server on from the Home tab first.</string>
+    <string name="upload_pick_label">Selected file</string>
+    <string name="upload_pick">Choose video</string>
+    <string name="upload_no_file">No file selected</string>
+    <string name="upload_no_file_desc">Choose a video from your device to upload it.</string>
+    <string name="upload_file_size">Size: %1$s</string>
+    <string name="upload_file_size_unknown">Size reported by the system is unknown</string>
+    <string name="upload_token_label">Upload token (optional)</string>
+    <string name="upload_token_hint">Paste a token issued in the admin panel when uploads must not use the admin account</string>
+    <string name="upload_start">Upload</string>
+    <string name="upload_progress">Uploading\u2026 %1$d%%</string>
+    <string name="upload_progress_unknown">Uploading\u2026 %1$s sent</string>
+    <string name="upload_success">Upload finished</string>
+    <string name="upload_failed">Upload failed: cannot reach the server</string>
+    <string name="upload_auth_required">Admin sign-in or a valid upload token is required</string>
+    <string name="upload_disabled">Uploads are disabled by the administrator</string>
+    <string name="upload_rejected">The server rejected this upload</string>
+    <string name="upload_too_large">The file is larger than the server limit</string>
+    <string name="upload_unknown">The server did not confirm the upload. Check the folder or use the browser page.</string>
+    <string name="upload_pick_first">Choose a video file first</string>
+    <string name="upload_no_picker">No document picker available on this device</string>
+    <string name="upload_note">The server accepts uploads only from a signed-in admin or with a temporary upload token. This screen signs in with the admin credentials from Settings; paste a token instead if you prefer. You can always use the browser upload page.</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Settings</string>
+    <string name="group_appearance">Appearance</string>
+    <string name="theme_label">Theme</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+    <string name="theme_system">System</string>
+    <string name="group_language">Language</string>
+    <string name="language_label">App language</string>
+    <string name="lang_en">English</string>
+    <string name="lang_fa">Persian</string>
+    <string name="group_website">Website interface</string>
+    <string name="ui_label">Web UI style</string>
+    <string name="ui_legacy">Legacy (default)</string>
+    <string name="ui_modern">Modern</string>
+    <string name="ui_hint">Choose how the web pages look on connected devices. Applies on the next start.</string>
+    <string name="group_server">Server</string>
+    <string name="port_label">Port</string>
+    <string name="port_random">Random</string>
+    <string name="port_random_toast">Chose available port %1$d</string>
+    <string name="port_in_use">Port %1$d is already in use</string>
+    <string name="port_none_free">No available port found</string>
+    <string name="port_busy_title">Port is in use</string>
+    <string name="port_busy_msg">Port %1$d is already taken by another service. Pick a different port or use a random available one.</string>
+    <string name="port_use_random">Use random port</string>
+    <string name="cancel">Cancel</string>
+    <string name="folder_label">Video folder</string>
+    <string name="folder_browse">Browse</string>
+    <string name="exposure_label">Exposure</string>
+    <string name="exposure_lan">LAN</string>
+    <string name="exposure_local">Local</string>
+    <string name="exposure_internet">Internet</string>
+    <string name="exposure_hint">LAN is reachable on your network, Local only on this device, Internet needs your own tunnel.</string>
+    <string name="group_background">Background operation</string>
+    <string name="battery_desc">Allow the app to ignore battery optimization so the server keeps running with the screen off.</string>
+    <string name="battery_open">Disable battery optimization</string>
+    <string name="battery_ok">Battery optimization is already disabled for this app</string>
+    <string name="battery_unavailable">Battery settings are not available on this device</string>
+    <string name="power_saver_label">Power-saver I/O throttling</string>
+    <string name="group_upload">Upload &amp; security</string>
+    <string name="admin_hint">The admin account can sign in to the web interface to upload videos and create or revoke temporary upload tokens.</string>
+    <string name="admin_user_label">Admin username</string>
+    <string name="admin_pass_label">Admin password (6+ characters)</string>
+    <string name="global_textbox_label">Global text box (real-time board)</string>
+    <string name="group_media">Media processing</string>
+    <string name="media_desc">Videos are streamed directly. Transcoding and thumbnails run automatically when the server supports them.</string>
+    <string name="group_cache">Cache &amp; data</string>
+    <string name="cache_desc">Clear cached web data stored by this app.</string>
+    <string name="cache_clear">Clear cache</string>
+    <string name="cache_cleared">Cache cleared</string>
+    <string name="logs_open">View logs</string>
+    <string name="group_about">About &amp; help</string>
+    <string name="about_desc">Video Library runs a private web server on this device so any phone, tablet or TV on your network can stream your collection.</string>
+    <string name="about_version">Version %1$s</string>
+
+    <!-- Logs -->
+    <string name="logs_title">Logs</string>
+    <string name="logs_search">Search logs</string>
+    <string name="logs_category">Category</string>
+    <string name="logs_category_all">All categories</string>
+    <string name="logs_level_all">All</string>
+    <string name="logs_level_info">Info</string>
+    <string name="logs_level_warn">Warning</string>
+    <string name="logs_level_error">Error</string>
+    <string name="logs_level_debug">Debug</string>
+    <string name="logs_refresh">Refresh</string>
+    <string name="logs_copy_visible">Copy visible</string>
+    <string name="logs_clear">Clear</string>
+    <string name="logs_empty">No log entries to show.</string>
+    <string name="logs_load_failed">Could not load logs. Make sure the server is running.</string>
+    <string name="logs_need_server">Start the server to view its logs.</string>
 </resources>

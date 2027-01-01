@@ -9,6 +9,14 @@
     <color name="primary_dark">#4A3BC8</color>
     <color name="accent">#0F9D84</color>
     <color name="danger">#D64563</color>
+    <color name="warn">#B4790F</color>
+    <color name="warn_bg">#33B4790F</color>
+    <color name="status_running">#0F9D84</color>
+    <color name="status_starting">#B4790F</color>
+    <color name="log_info">#4C5468</color>
+    <color name="log_debug">#7C6BFF</color>
+    <color name="log_warn">#B4790F</color>
+    <color name="log_error">#D64563</color>
     <color name="text">#12141D</color>
     <color name="text_dim">#4C5468</color>
     <color name="white">#FFFFFF</color>

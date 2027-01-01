@@ -2,41 +2,53 @@
 
 > 🇮🇷 **فارسی:** برای مستندات فارسی به [README.fa.md](README.fa.md) مراجعه کنید.
 
-Turn your Android phone into a **secure, self-hosted video streaming server**. Point it at any folder of videos and it serves a polished, browser-based media library over your LAN — no cloud, no accounts, no uploads. The whole backend is Python (Flask) embedded in the app via [Chaquopy](https://chaquo.com/chaquopy/), so it runs entirely on the device.
+Turn your Android phone into a **secure, self-hosted video streaming server**. Point it at any folder of videos and it serves a polished, browser-based media library over your LAN — no cloud, no accounts, no uploads. The whole backend is Python (Flask + Socket.IO) embedded in the app via [Chaquopy](https://chaquo.com/chaquopy/), so it runs entirely on the device.
 
-<p align="center"><em>GPL-3.0 · Android 8.0+ · arm64-v8a / x86_64</em></p>
+<p align="center"><em>GPL-3.0 · Android 8.0+ · version 4.0.1</em></p>
+
+## ✨ What's new in 4.0.1
+
+- **Real on-device audio/subtitle switching via ffmpeg-kit.** The app now bundles the [ffmpeg-kit](https://ffmpeg-kit-react-native.com/) native library (FFmpeg 7.1.7) and bridges it to the Python backend (`FFmpegBridge.kt` → `media.py`). Audio-track selection and WebVTT extraction of embedded / sidecar subtitles now happen **directly on the phone**, no external binary needed.
+  - ⚠️ **ABI limitation:** the bundled ffmpeg-kit AAR ships native libs for **arm64-v8a and x86_64 only**. On those ABIs the full track-switching / subtitle-extraction features work. On **armeabi-v7a and x86** the app still streams video, but falls back to direct streaming **without** on-device track switching.
+- **Two web UIs.** A **Legacy** UI is now the **default** (tables, minimal CSS — optimized for TVs and older browsers), alongside the **Modern** glassmorphism UI (grid, frosted panels). Both are built on the mature `web_media_live_3.5.3` design. Force a mode with `?mode=legacy` / `?mode=modern`, or persist it via a cookie.
+- **Player improvements.** Full filenames are shown with word-wrap (no truncation); native HTML5 `<track>` elements (plus an audio-track selector) are attached to the `<video>` so modern browsers render subtitles natively; and a **sticky top bar** adds a **hide** button and a **stretch/fullscreen** button that fills the page with the video + subtitle area (with an exit/disable control).
+- **Native Android screens.** Library and Upload are now real app screens (RecyclerView + streaming upload) instead of loading web pages inside a WebView.
+- **Port availability check + random port.** Before starting, the app checks whether the chosen port is free; if it is in use it shows an alert and offers to pick a random available port. A **Random** button in Settings auto-selects a free port.
+- **Modular backend.** The single-file Python was refactored into modules: `server.py`, `config.py`, `media.py`, `auth.py`, `logging_mod.py`, `ui_legacy.py`, `ui_modern.py`.
+- **Live server stats.** CPU and RAM are shown in the UI; CPU is sampled from a Kotlin `/proc/self/stat` per-process sampler — the method Android/MIUI actually permits for apps.
+- **Multi-ABI release matrix.** Every release ships universal + arm64-v8a + armeabi-v7a + x86 + x86_64 APKs (see [Releases](../../releases)).
+- **mDNS removed.** The previous `{name}.video-library.local` advertising is gone — connect with the **direct IP + port** from the ON THIS DEVICE list.
 
 ## ✨ Features
 
-- **On-device web server** — Flask + Werkzeug, bundled with a real CPython runtime. Nothing leaves your phone.
+- **On-device web server** — Flask + Werkzeug + Socket.IO, bundled with a real CPython runtime. Nothing leaves your phone.
 - **Three exposure modes** — device-only (`127.0.0.1`), LAN (`0.0.0.0`), or Internet (via your own tunnel — see below).
 - **Per-interface IP list** — every active IP (Wi-Fi, Mobile, VPN, Ethernet…) is shown with a label. **Tap to open**, **long-press to copy**.
-- **mDNS local name** — advertise a browser-resolvable `{name}.video-library.local` on your network. The name is **editable** and **regeneratable**, and the URL indicator turns **green when on / red when off**.
 - **Adaptive streaming** — HTTP `Range` requests (206 Partial Content) so playback seeks instantly and works on TVs and phones.
-- **Multi-track support** — ffprobe-based subtitle/audio track detection, WebVTT extraction, audio remux, and sidecar subtitle files.
+- **Multi-track support** — ffmpeg-kit based audio/subtitle track switching and WebVTT extraction on-device (arm64-v8a / x86_64), plus sidecar subtitle files on every ABI.
+- **Two web UIs** — Legacy (default, TV/old-browser friendly) and Modern glassmorphism; both based on the 3.5.3 design, switchable via `?mode=` or a cookie.
 - **Legacy-TV mode** — user-agent fingerprinting + H.264-only gating for old smart TVs.
 - **Admin panel** — PBKDF2-SHA256 login, roles/permissions, per-IP and per-user blocking, activity tracking, live stats, cache clearing.
-- **Live stats** — active users, CPU and RAM (pure-Python `/proc` readers, no native deps required).
+- **Live stats** — active users, CPU and RAM (Kotlin `/proc/self/stat` sampler + `/proc/meminfo`).
 - **Global text box** — real-time broadcast to all viewers over Socket.IO.
-- **Upload page** — add videos straight from a browser.
+- **Native Library & Upload screens** — browse (RecyclerView) and upload (streaming) directly in the app.
 - **Library tools** — search, sort (name / date / size), and pagination.
 - **Premium glassmorphism UI** — dark + light glass themes, animated aurora background, original SVG icon set, full **RTL / Persian** support, responsive down to phones.
-- **DayNight native UI** — the Android settings screen follows the system light/dark theme.
+- **DayNight native UI** — the Android screens follow the system light/dark theme.
 
 ## 📱 Requirements
 
 - Android **8.0 (API 26)** or newer.
-- An **arm64-v8a** or **x86_64** device/emulator.
+- Any of the shipped ABIs: **arm64-v8a**, **armeabi-v7a**, **x86**, **x86_64**, or **universal**. On-device ffmpeg track switching needs **arm64-v8a** or **x86_64**.
 - Storage access: grant **All-files access** so the app can read your video folders (Android scoped storage otherwise hides external paths).
 
 ## 🚀 Getting started
 
-1. Install the APK from [Releases](../../releases).
+1. Install the APK from [Releases](../../releases) — see the [release matrix](#release-matrix) to pick the right ABI.
 2. Open the app and choose a **video folder** (or paste a path like `/storage/emulated/0/Movies`).
-3. Pick a **port** (default `5000`) and an **exposure mode**.
+3. Pick a **port** (default `5000`) and an **exposure mode**. The app checks the port is free on start and can pick a **random** one for you.
 4. Set an **admin user + password** (6+ chars) to secure the server.
-5. Optionally enable **mDNS** and edit/regenerate the local name.
-6. Tap **Start**. The **ON THIS DEVICE** list shows every reachable IP — tap one to open the library in a browser on any device on the same network.
+5. Tap **Start**. The **ON THIS DEVICE** list shows every reachable IP — tap one to open the library in a browser on any device on the same network.
 
 ## 🌐 Exposure modes
 
@@ -46,8 +58,7 @@ Turn your Android phone into a **secure, self-hosted video streaming server**. P
 | LAN | `0.0.0.0` | Any device on your Wi-Fi | Disable Wi-Fi AP/client isolation if peers can't connect. |
 | Internet | — | Anywhere | Android cannot publish a public port itself. Pair with a tunnel such as **Cloudflare Tunnel**, **Tailscale Funnel**, or **ngrok**. |
 
-### About the `.local` name
-Android's built-in `NsdManager` cannot advertise a custom hostname (that API is hidden), so this app bundles **JmDNS** to register a real mDNS name. The **viewer** must have an mDNS resolver: macOS / iOS / Linux resolve `.local` natively; Windows needs Bonjour. If a `.local` name does not resolve, use the plain IP from the ON THIS DEVICE list instead.
+> **Connecting:** use the plain `http://<ip>:<port>` shown in the ON THIS DEVICE list. mDNS (`.video-library.local`) was removed in 4.0.1 — direct IP + port only.
 
 ## 🛠️ Building from source
 
@@ -60,7 +71,7 @@ echo "sdk.dir=/path/to/Android/sdk" > local.properties
 
 **About native dependencies:** `cryptography` and `psutil` ship no Android wheels and need the NDK to compile, so they are **not** in the default pip set. The app degrades gracefully without them:
 - No `cryptography` → settings/config are stored **plaintext** (the admin password is still PBKDF2-hashed).
-- No `psutil` → CPU/RAM come from `/proc` readers instead.
+- No `psutil` → CPU/RAM come from the Kotlin `/proc` sampler and `/proc/meminfo` readers instead.
 
 To enable encryption, add `cryptography` to the `chaquopy { ... pip { install ... } }` block in `app/build.gradle` and build with an NDK installed.
 
@@ -71,17 +82,17 @@ To enable encryption, add `cryptography` to the `chaquopy { ... pip { install ..
 # APKs -> app/build/outputs/apk/release/
 ```
 
-Release builds produce a per-ABI matrix plus a universal APK, each with a unique `versionCode`:
+Release builds produce a per-ABI matrix plus a universal APK:
 
-| Artifact | ABI | versionCode |
-|----------|-----|-------------|
-| `…-v3.1.0-armeabi-v7a.apk` | armeabi-v7a | 51 |
-| `…-v3.1.0-x86.apk` | x86 | 52 |
-| `…-v3.1.0-x86_64.apk` | x86_64 | 53 |
-| `…-v3.1.0-arm64-v8a.apk` | arm64-v8a | 54 |
-| `…-v3.1.0-universal.apk` | all | 50 |
+| Artifact | ABI | On-device ffmpeg (track switching) |
+|----------|-----|------------------------------------|
+| `…-v4.0.1-arm64-v8a.apk` | arm64-v8a | ✅ Yes |
+| `…-v4.0.1-x86_64.apk` | x86_64 | ✅ Yes |
+| `…-v4.0.1-armeabi-v7a.apk` | armeabi-v7a | ❌ Streams only (no track switching) |
+| `…-v4.0.1-x86.apk` | x86 | ❌ Streams only (no track switching) |
+| `…-v4.0.1-universal.apk` | all | ✅ On arm64-v8a / x86_64 devices |
 
-**Most modern phones → `arm64-v8a`.** Unsure? Use **universal** (largest, works everywhere).
+**Most modern phones → `arm64-v8a`.** Unsure? Use **universal** (largest, works everywhere). The release `versionCode` is **5**.
 
 ## 🔑 Signing
 
@@ -109,15 +120,14 @@ To get **signed** builds in CI, add these repository secrets:
 ## 📁 Project layout
 
 ```
-app/src/main/java/com/webmedialive/library/   Kotlin: UI, foreground service, mDNS advertiser
-app/src/main/python/                          Embedded Python backend (Flask app + HTML templates)
+app/src/main/java/com/webmedialive/library/   Kotlin: UI (native Library/Upload), foreground service, FFmpegBridge, CPU sampler
+app/src/main/python/                          Modular Python backend: server.py, config.py, media.py, auth.py, logging_mod.py, ui_legacy.py, ui_modern.py
 app/src/main/res/                             Material 3 DayNight resources
 ```
 
 ## ⚠️ Known limitations
 
-- **ffprobe / ffmpeg** are not bundled; subtitle/audio-track extraction returns empty on-device until you provide an ffmpeg binary.
-- **`.local`** needs an mDNS-capable viewer (see above).
+- **ffmpeg-kit ABIs:** on-device audio/subtitle track switching needs **arm64-v8a** or **x86_64**; armeabi-v7a and x86 builds fall back to direct streaming without it.
 - **Internet exposure** requires an external tunnel.
 - Google Fonts load only when the viewer has internet; otherwise the UI falls back to system fonts.
 

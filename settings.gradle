@@ -1,6 +1,6 @@
-// WebMediaLive Video Library — Android app
-// Requires Android Studio, JDK 17, Android SDK (platform 36).
-// NOTE: Google Maven (dl.google.com) is blocked on this network; maven.myket.ir mirrors it.
+// WebMediaLive Video Library - Android app (V4)
+// Requires Android Studio, JDK 17, Android SDK (platform 36) + NDK r27d.
+// Google Maven (dl.google.com) is blocked on this network; maven.myket.ir mirrors AGP/AndroidX.
 // google()+mavenCentral() are listed first so CI/other machines still resolve normally.
 pluginManagement {
     repositories {
