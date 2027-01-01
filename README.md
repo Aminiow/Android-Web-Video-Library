@@ -4,11 +4,25 @@
 
 Turn your Android phone into a **secure, self-hosted video streaming server**. Point it at any folder of videos and it serves a polished, browser-based media library over your LAN — no cloud, no accounts, no uploads. The whole backend is Python (Flask + Socket.IO) embedded in the app via [Chaquopy](https://chaquo.com/chaquopy/), so it runs entirely on the device.
 
-<p align="center"><em>GPL-3.0 · Android 8.0+ · version 4.0.9</em></p>
+<p align="center"><em>GPL-3.0 · Android 8.0+ · version 4.1.0</em></p>
 
-## ✨ What's new in 4.0.9
+## ✨ What's new in 4.1.0
+
+- **Multi-file upload now actually transfers every file.** Previously the upload token was revoked after the FIRST file and the active-user limit rejected the rest, so only ~1 of N files landed while the progress bar still showed 100%. Now each file uploads sequentially, the token is revoked only when the last file finishes (or its file limit is reached), and token uploads are no longer blocked by the active-user cap.
+- **Active-user count no longer explodes.** The phone's own localhost requests are excluded and idle sessions are auto-pruned (15 min), so the dashboard no longer inflates to dozens of phantom users from `127.0.0.1`. Separate browsers on the same IP stay distinct (stable per-browser session id).
+- **Dashboard shows ALL interface IPs** (LAN / VPN / mobile) instead of only the VPN/primary address — the app now passes its full interface list to the server.
+- **Upload tokens: accurate accounting + usage logging.** Files/size counts are tracked correctly; each token records which IP(s) used it and its final outcome (used / revoked-unused / expired-unused). Expired/revoked tokens no longer show a Revoke button.
+- **Duplicate uploads are renamed and added** (e.g. `file.mkv` → `file (1).mkv`) instead of being ignored.
+- **Upload page state machine + rollback.** The Upload button stays disabled until a token verifies and files are chosen; once files are chosen the token/verify are locked; chosen files are listed with remove/reset; and if an upload is abandoned (e.g. 1 of 3 sent), the partial files are deleted on the server and the token is revoked.
+- **Revoke now stays on the Tokens tab** and shows a confirmation message.
+- **Global text box** now requires a display name and stamps each message with time + name.
+
+<details>
+<summary>Also new in 4.0.9</summary>
 
 - **On-device audio/subtitle track switching + WebVTT extraction now work on ALL ABIs.** The bundled ffmpeg-kit was switched to the **full-gpl (FFmpeg 6.0 LTS)** AAR that carries native libs for **arm64-v8a, armeabi-v7a, x86, and x86_64**. Previously only arm64-v8a and x86_64 had ffmpeg-kit native libs, so armeabi-v7a and x86 builds streamed video but fell back to direct streaming without track switching/subtitle extraction. That limitation is now removed — every release APK (and the universal APK) supports full multi-track audio selection and embedded/sidecar subtitle extraction on-device.
+
+</details>
 
 <details>
 <summary>Also new in 4.0.8</summary>
@@ -122,11 +136,11 @@ Release builds produce a per-ABI matrix plus a universal APK:
 
 | Artifact | ABI | On-device ffmpeg (track switching) |
 |----------|-----|------------------------------------|
-| `…-v4.0.9-arm64-v8a.apk` | arm64-v8a | ✅ Yes |
-| `…-v4.0.9-armeabi-v7a.apk` | armeabi-v7a | ✅ Yes |
-| `…-v4.0.9-x86.apk` | x86 | ✅ Yes |
-| `…-v4.0.9-x86_64.apk` | x86_64 | ✅ Yes |
-| `…-v4.0.9-universal.apk` | all | ✅ Yes (all ABIs) |
+| `…-v4.1.0-arm64-v8a.apk` | arm64-v8a | ✅ Yes |
+| `…-v4.1.0-armeabi-v7a.apk` | armeabi-v7a | ⚠️ Bundled, pending real-device check |
+| `…-v4.1.0-x86.apk` | x86 | ⚠️ Bundled, pending real-device check |
+| `…-v4.1.0-x86_64.apk` | x86_64 | ✅ Yes |
+| `…-v4.1.0-universal.apk` | all | ✅ Yes (all ABIs) |
 
 **Most modern phones → `arm64-v8a`.** Unsure? Use **universal** (largest, works everywhere). The release `versionCode` is **5**.
 
@@ -163,7 +177,7 @@ app/src/main/res/                             Material 3 DayNight resources
 
 ## ⚠️ Known limitations
 
-- **ffmpeg-kit ABIs:** as of 4.0.9 the bundled **full-gpl** ffmpeg-kit carries native libs for **arm64-v8a, armeabi-v7a, x86 and x86_64**, so on-device audio/subtitle track switching works on **all four ABIs** (and the universal APK — which is the largest download).
+- **ffmpeg-kit ABIs:** as of 4.0.9 the bundled **full-gpl** ffmpeg-kit carries native libs for **arm64-v8a, armeabi-v7a, x86 and x86_64**, so on-device audio/subtitle track switching is supported on **all four ABIs** (and the universal APK — which is the largest download). **Pending verification (4.1.0):** arm64-v8a and x86_64 are confirmed working on real devices, but the **armeabi-v7a / x86** runtime behavior could not yet be tested (the available test device is arm64) — the libs are bundled, full on-device behavior on those ABIs is pending real-device confirmation.
 - **Internet exposure** requires an external tunnel.
 - Google Fonts load only when the viewer has internet; otherwise the UI falls back to system fonts.
 

@@ -28,6 +28,7 @@ RESTART_REQUIRED_KEYS = {"port", "host", "bind_mode", "video_path", "data_dir"}
 IMMEDIATE_KEYS = {
     "admin_user", "admin_pass", "global_textbox", "power_saver",
     "theme", "lang", "ui_mode", "admin_approve_ttl", "upload_max_files",
+    "all_ips",
 }
 
 KNOWN_KEYS = RESTART_REQUIRED_KEYS | IMMEDIATE_KEYS
@@ -61,6 +62,10 @@ CFG = {
     "admin_approve_ttl": 120,
     # Maximum number of files a single upload token may accept.
     "upload_max_files": 10,
+    # Interface IPv4 addresses passed by the Android app (NetworkUtils.activeIPv4),
+    # so the web dashboard lists every real IP (LAN/VPN/mobile), not just the one
+    # socket.connect() would pick. Updated on each start/configure.
+    "all_ips": [],
 }
 
 # Pending restart-required settings that have not been applied to a live server.
@@ -103,6 +108,11 @@ def _coerce(key, value):
         if isinstance(value, str):
             return value.lower() in ("true", "1", "on", "yes")
         return bool(value)
+    if key == "all_ips":
+        try:
+            return [str(x) for x in value]
+        except TypeError:
+            return []
     return value
 
 

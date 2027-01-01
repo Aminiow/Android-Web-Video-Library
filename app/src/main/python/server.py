@@ -162,7 +162,11 @@ def _guard():
     uid = _current_user_id()
     if access.is_blocked_user(uid) and request.path.startswith(("/video", "/subtitles")):
         abort(403)
-    access.track(uid, ip)
+    # The phone's own localhost polls (its native screens / health checks) must NOT
+    # be counted as network users, otherwise the active-user count balloons with
+    # throwaway session ids from 127.0.0.1. Only count real remote clients.
+    if not _is_loopback(ip):
+        access.track(uid, ip)
     g.mode = _pick_mode()
     # Track an in-flight streaming response for the cache-cleanup guard.
     if request.path.startswith(("/video", "/subtitles", "/subtitle", "/audio")):
@@ -186,9 +190,16 @@ def _after(resp):
     return resp
 
 
+def _is_loopback(ip):
+    return bool(ip) and (ip.startswith("127.") or ip == "::1" or ip == "localhost")
+
+
 def _current_user_id():
+    # Stable per-browser id via a long-lived signed session cookie. Browsers that
+    # keep cookies reuse the same id; separate browsers on the same IP stay distinct.
     if "user_id" not in session:
         session["user_id"] = os.urandom(8).hex()
+        session.permanent = True
     return session["user_id"]
 
 
@@ -452,8 +463,13 @@ def upload():
     max_bytes = (token_rec or {}).get("max_bytes", 3 * 1024 ** 3)
 
     if request.method == "POST":
-        if access.active_count() >= int(cfg.get("max_users", 2)) and not admin_user:
+        # A valid upload token is explicit authorization; do NOT gate token uploads
+        # by the active-user count (that was rejecting the 2nd/3rd sequential files).
+        if not token_rec and not admin_user and access.active_count() >= int(cfg.get("max_users", 2)):
             return _upload_page(message="Server busy: too many active users right now.")
+        # The client uploads files one at a time and marks the LAST request final=1;
+        # the token is only revoked on finalize (or once its file limit is reached).
+        final = str(request.values.get("final", "")).lower() in ("1", "true", "yes", "on")
         saved = []
         rejected = []
         for key, fs in request.files.items(multi=True):
@@ -466,7 +482,6 @@ def upload():
             except auth.TokenError as e:
                 rejected.append("%s: %s" % (fs.filename, e))
                 continue
-            target = auth.safe_destination(dest, safe)
             # Measure the real payload size (multipart parts often omit
             # content_length) before touching disk.
             try:
@@ -488,18 +503,35 @@ def upload():
             fs.save(target)
             saved.append(unique)
             if token_rec:
-                tokens.record(token_rec["token"], size)
+                tokens.record(token_rec["token"], size, ip=request.remote_addr)
+                tokens.note_files(token_rec["token"], [unique])
             logging_mod.info("upload", "saved %s (%s) via %s" % (
                 unique, fmt, "token" if token_rec else "admin"))
-        if token_rec and saved:
-            # Auto-revoke once the uploader has sent their file(s).
-            tokens.revoke(token_rec["token"])
-            logging_mod.info("upload", "token %s... revoked after upload" % token_rec["token"][:8])
         msg = ("Rejected: " + "; ".join(rejected)) if rejected else ""
-        if token_rec and saved and not msg:
-            msg = "Upload complete. The upload token has been revoked."
+        if token_rec and saved:
+            rec_now = next((t for t in tokens.list() if t["token"] == token_rec["token"]), token_rec)
+            limit_hit = rec_now.get("files_used", 0) >= rec_now.get("max_files", 1)
+            if final or limit_hit:
+                tokens.revoke(token_rec["token"])
+                logging_mod.info("upload", "token %s... revoked after upload" % token_rec["token"][:8])
+                if not msg:
+                    msg = "Upload complete. The upload token has been revoked."
+            elif not msg:
+                msg = "Uploaded %d file(s); send the rest or the token stays valid until it expires." % len(saved)
         return _upload_page(saved=saved, message=msg, token=token_value)
     return _upload_page(token=token_value)
+
+
+@app.route("/upload/cancel", methods=["POST"])
+def upload_cancel():
+    """Abort an in-progress token upload: delete any partial files it saved and
+    revoke the token, so an abandoned upload (e.g. 1 of 3 sent) leaves nothing."""
+    token_value = request.values.get("token", "").strip()
+    if not token_value:
+        return jsonify({"ok": False, "reason": "no token"}), 400
+    removed = tokens.cancel(token_value)
+    logging_mod.info("upload", "upload cancelled for token %s... (%d files removed)" % (token_value[:8], removed))
+    return jsonify({"ok": True, "removed": removed})
 
 
 def _upload_page(saved=None, message="", token=""):
@@ -559,7 +591,8 @@ def admin_panel():
 
     ctx = _base_ctx()
     ctx.update(admin_user=admin_user, stats=get_server_stats(), port=config.CFG["port"],
-               tab=request.args.get("tab", "dashboard"),
+               tab=request.values.get("tab") or request.args.get("tab", "dashboard"),
+               admin_msg=session.pop("_admin_msg", ""),
                active_users=access.active_count(), blocked=sorted(access.blocked_ips),
                users=access.users_snapshot(), cfg=get_server_cfg(),
                admins=list(admin_manager.admins.keys()),
@@ -610,6 +643,7 @@ def _admin_actions(admin_user):
         admin_manager.request_admin(form.get("username", "").strip(),
                                     form.get("password", ""), form.get("role", "Admin"),
                                     by_ip=request.remote_addr, ttl=ttl)
+        session["_admin_msg"] = "Admin requested — approval required on the phone (expires in %ds)." % ttl
     elif "delete_admin" in form and admin_manager.has_permission(admin_user, "can_manage_admins"):
         admin_manager.delete_admin(form.get("username", "").strip())
     elif "issue_token" in form and admin_manager.has_permission(admin_user, "can_issue_tokens"):
@@ -637,6 +671,7 @@ def _admin_actions(admin_user):
                      token=(form.get("token_custom", "").strip() or None))
     elif "revoke_token" in form:
         tokens.revoke(form.get("token", ""))
+        session["_admin_msg"] = "Token revoked."
 
 
 # --------------------------------------------------------------------------
@@ -889,7 +924,15 @@ def _enable_textbox():
         @socketio.on("message")
         def _handle_message(msg):
             logging_mod.debug("network", "global-textbox message")
-            sio_send(msg, broadcast=True)
+            if isinstance(msg, dict):
+                name = (str(msg.get("name") or "").strip() or "Anonymous")[:40]
+                text = str(msg.get("text", ""))
+            else:
+                name, text = "Anonymous", str(msg)
+            if not text.strip():
+                return
+            sio_send({"name": name, "text": text[:2000],
+                      "time": time.strftime("%H:%M:%S")}, broadcast=True)
         _textbox_registered = True
 
 

@@ -37,8 +37,8 @@ android {
         applicationId "com.webmedialive.library"
         minSdk 26          // Chaquopy needs >=24, so a minSdk-21 legacy flavor is not possible here
         targetSdk 36
-        versionCode 13
-        versionName "4.0.9"
+        versionCode 14
+        versionName "4.1.0"
 
         ndk {
             // Chaquopy builds the embedded Python runtime for these ABIs;

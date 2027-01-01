@@ -297,9 +297,15 @@ _INDEX = r"""<!DOCTYPE html><html lang="en" data-theme="dark"><head><title>Video
 {% endif %}
 {% if textbox_enabled %}
 <div id="global-box" class="panel"><h3>Global Text Box</h3><div id="messages"></div>
-  <div style="display:flex;gap:10px"><input type="text" id="tb-input" placeholder="Type a message..." style="flex:1"><button class="btn" onclick="sendTB()">Send</button></div></div>
+  <div style="display:flex;gap:10px;flex-wrap:wrap"><input type="text" id="tb-name" placeholder="Your name" style="flex:0 0 160px;min-width:120px"><input type="text" id="tb-input" placeholder="Type a message..." style="flex:1;min-width:200px"><button class="btn" onclick="sendTB()">Send</button></div></div>
 <script src="https://cdn.socket.io/4.6.1/socket.io.min.js"></script>
-<script>var s=io();s.on('message',function(d){var m=document.getElementById('messages'),p=document.createElement('div');p.textContent=d;m.appendChild(p);m.scrollTop=m.scrollHeight;});function sendTB(){var i=document.getElementById('tb-input');if(i.value.trim()){s.send(i.value);i.value='';}}document.getElementById('tb-input').addEventListener('keypress',function(e){if(e.key==='Enter')sendTB();});</script>
+<script>
+var s=io();
+s.on('message',function(d){var m=document.getElementById('messages');if(!m)return;var p=document.createElement('div');var time=(d&&d.time!=null)?d.time:'';var name=(d&&d.name)||'Anonymous';var text=(d&&d.text!=null)?d.text:(typeof d==='string'?d:'');var ts=document.createElement('span');ts.textContent='['+time+'] ';var b=document.createElement('b');b.textContent=name;var tx=document.createElement('span');tx.textContent=': '+text;p.appendChild(ts);p.appendChild(b);p.appendChild(tx);m.appendChild(p);m.scrollTop=m.scrollHeight;});
+function sendTB(){var i=document.getElementById('tb-input');var n=document.getElementById('tb-name');var name=(n&&n.value&&n.value.trim())||'Anonymous';if(n){n.value=name;try{localStorage.setItem('wml-tb-name',name);}catch(e){}}var t=i.value;if(t.trim()){s.send({name:name,text:t});i.value='';}}
+(function(){var n=document.getElementById('tb-name');if(n){try{var v=localStorage.getItem('wml-tb-name');if(v)n.value=v;}catch(e){}}})();
+document.getElementById('tb-input').addEventListener('keypress',function(e){if(e.key==='Enter')sendTB();});
+</script>
 {% endif %}
 </div></body></html>"""
 
@@ -319,65 +325,103 @@ _UPLOAD = r"""<!DOCTYPE html><html lang="en" data-theme="dark"><head><title>Uplo
   <div class="field" style="margin-bottom:14px"><label>Upload token</label>
     <div style="display:flex;gap:10px;flex-wrap:wrap">
       <input id="tok" placeholder="Enter upload token" value="{{ token or '' }}" autocomplete="off" style="flex:1;min-width:200px">
-      <button class="btn ghost" type="button" onclick="verifyToken()"><svg class="ic"><use href="#i-shield"/></svg> Verify token</button>
+      <button class="btn ghost" type="button" id="verifybtn" onclick="verifyToken()"><svg class="ic"><use href="#i-shield"/></svg> Verify token</button>
     </div></div>
   <div id="tdetail" class="panel" style="display:none;margin-bottom:14px"></div>
-  <form id="upform" method="POST" enctype="multipart/form-data" action="/upload">
-    <input type="hidden" name="token" value="{{ token or '' }}">
-    <label class="check" style="border-style:dashed;padding:30px;flex-direction:column;gap:10px">
+  <div class="field" style="margin-bottom:14px"><label>Video files</label>
+    <label class="check" style="border-style:dashed;padding:26px;flex-direction:column;gap:10px">
       <svg class="ic" style="width:2rem;height:2rem"><use href="#i-upload"/></svg>
       <span>Choose video files</span>
-      <input type="file" id="files" name="files" multiple accept="video/*,.mkv,.mp4,.webm,.m4v" style="border:none;background:none;padding:0"></label>
-    <div style="margin-top:16px"><button class="btn" type="submit" id="upbtn"><svg class="ic"><use href="#i-upload"/></svg> Upload</button></div></form>
+      <input type="file" id="files" multiple accept="video/*,.mkv,.mp4,.webm,.m4v" style="border:none;background:none;padding:0"></label></div>
+  <ul id="filelist" style="list-style:none;display:flex;flex-direction:column;gap:8px;margin-bottom:14px"></ul>
+  <div style="display:flex;gap:12px;flex-wrap:wrap">
+    <button class="btn ghost sm" type="button" onclick="clearFiles()"><svg class="ic"><use href="#i-close"/></svg> Clear</button>
+    <button class="btn" type="button" id="upbtn" onclick="startUpload()" disabled><svg class="ic"><use href="#i-upload"/></svg> Upload</button></div>
   <div id="prog" style="margin-top:14px;font-family:ui-monospace,monospace;font-size:.85rem"></div>
   <p style="color:var(--fg-faint);font-size:.85rem;margin-top:12px">Admin uploads only, unless a valid temporary token is supplied.</p>
+  <noscript><form method="POST" enctype="multipart/form-data" action="/upload" style="display:flex;flex-direction:column;gap:10px;margin-top:14px">
+    <input type="hidden" name="token" value="{{ token or '' }}">
+    <input type="file" name="files" multiple accept="video/*,.mkv,.mp4,.webm,.m4v">
+    <button class="btn sm" type="submit">Upload (no JS)</button></form></noscript>
 </div>
 <script>
+var verified=false,chosen=[],uploading=false,finished=false;
+function $(id){return document.getElementById(id);}
+function refreshBtn(){var b=$('upbtn');if(b)b.disabled=!(verified&&chosen.length>0);}
 function verifyToken(){
-  var tok=(document.getElementById('tok').value||'').trim();
-  var box=document.getElementById('tdetail');box.style.display='block';
+  var tok=($('tok').value||'').trim();
+  var box=$('tdetail');box.style.display='block';
   if(!tok){box.innerHTML='<span class="pill off">no token</span>';return;}
   box.innerHTML='Checking...';
-  fetch('/api/upload-token/verify?token='+encodeURIComponent(tok)).then(r=>r.json()).then(function(d){
+  fetch('/api/upload-token/verify?token='+encodeURIComponent(tok)).then(function(r){return r.json();}).then(function(d){
     if(d.valid){
+      verified=true;$('verifybtn').disabled=true;$('tok').readOnly=true;
       box.innerHTML='<span class="pill on">valid</span> '+
         '<span class="badge">files left: '+(d.files_left!=null?d.files_left:(d.max_files-d.files_used))+'</span> '+
         '<span class="badge">MB left: '+(d.remaining_mb!=null?d.remaining_mb:'-')+'/'+(d.max_mb!=null?d.max_mb:'-')+' MB</span> '+
         '<span class="badge">expires in '+(d.expires_in!=null?d.expires_in:'-')+'s</span> '+
         (d.dest?'<span class="badge">dest: '+d.dest+'</span>':'');
+      refreshBtn();
     }else{
       box.innerHTML='<span class="pill off">invalid</span> <span style="color:var(--fg-dim)">'+(d.reason||'unknown')+'</span>';
     }
   }).catch(function(){box.innerHTML='<span class="pill off">verify failed</span>';});
 }
-function uploadWithProgress(){
-  var tok=(document.getElementById('tok').value||'').trim();
-  var input=document.getElementById('files');
-  var files=Array.prototype.slice.call(input.files||[]);
-  if(!files.length)return false;
-  var prog=document.getElementById('prog');prog.innerHTML='';
-  var btn=document.getElementById('upbtn');btn.disabled=true;
+function renderList(){
+  var ul=$('filelist');ul.innerHTML='';
+  for(var i=0;i<chosen.length;i++){
+    (function(idx){
+      var li=document.createElement('li');li.className='vrow';
+      var nm=document.createElement('span');nm.className='name';nm.textContent=chosen[idx].name;
+      var rm=document.createElement('button');rm.className='btn ghost sm';rm.type='button';rm.textContent='×';
+      rm.onclick=function(){chosen.splice(idx,1);renderList();refreshBtn();};
+      li.appendChild(nm);li.appendChild(rm);ul.appendChild(li);
+    })(i);
+  }
+}
+function onPick(){
+  var input=$('files');var fl=input.files||[];
+  for(var i=0;i<fl.length;i++){chosen.push(fl[i]);}
+  input.value='';renderList();refreshBtn();
+}
+function clearFiles(){chosen=[];renderList();refreshBtn();}
+function startUpload(){
+  if(!(verified&&chosen.length>0))return;
+  var tok=($('tok').value||'').trim();
+  var prog=$('prog');prog.innerHTML='';
+  uploading=true;finished=false;$('upbtn').disabled=true;
   function next(i){
-    if(i>=files.length){prog.insertAdjacentHTML('beforeend','<div style="color:var(--ok);margin-top:8px">Upload complete (token revoked)</div>');btn.disabled=false;return;}
-    var f=files[i];
+    if(i>=chosen.length){finished=true;uploading=false;prog.insertAdjacentHTML('beforeend','<div style="color:var(--ok);margin-top:8px">Upload complete (token revoked)</div>');return;}
+    var f=chosen[i];
     var line=document.createElement('div');line.textContent=f.name+' — 0%';prog.appendChild(line);
     var fd=new FormData();fd.append('token',tok);fd.append('files',f,f.name);
+    if(i===chosen.length-1){fd.append('final','1');}
     var xhr=new XMLHttpRequest();
     xhr.open('POST','/upload',true);
     xhr.upload.onprogress=function(e){if(e.lengthComputable){line.textContent=f.name+' — '+Math.round(e.loaded*100/e.total)+'%';}};
-    xhr.onload=function(){if(!e_ok(xhr.status)){line.textContent=f.name+' — failed ('+xhr.status+')';}line.style.color=e_ok(xhr.status)?'var(--ok)':'var(--err)';next(i+1);};
-    xhr.onerror=function(){line.textContent=f.name+' — error';next(i+1);};
+    xhr.onload=function(){
+      var body=xhr.responseText||'';
+      var bad=body.indexOf('Rejected')>-1||body.indexOf('busy')>-1||body.indexOf('revoked')>-1||body.indexOf('Invalid')>-1;
+      var ok=(xhr.status===200)&&!bad;
+      if(ok){line.textContent=f.name+' — done';line.style.color='var(--ok)';}
+      else{line.textContent=f.name+' — failed ('+xhr.status+')';line.style.color='var(--err)';}
+      next(i+1);
+    };
+    xhr.onerror=function(){line.textContent=f.name+' — error';line.style.color='var(--err)';next(i+1);};
     xhr.send(fd);
   }
-  function e_ok(s){return s>=200&&s<400;}
   next(0);
-  return true;
 }
-document.getElementById('upform').addEventListener('submit',function(ev){
-  var tok=(document.getElementById('tok').value||'').trim();
-  var input=document.getElementById('files');
-  if(tok&&input&&input.files&&input.files.length){ev.preventDefault();uploadWithProgress();}
-});
+function cancelUpload(){
+  if(!uploading||finished)return;
+  try{
+    var tok=($('tok').value||'').trim();
+    if(tok&&navigator.sendBeacon){var fd=new FormData();fd.append('token',tok);navigator.sendBeacon('/upload/cancel',fd);}
+  }catch(e){}
+}
+window.addEventListener('pagehide',cancelUpload);
+window.onbeforeunload=function(){if(uploading&&!finished){cancelUpload();}};
+document.addEventListener('DOMContentLoaded',function(){var fi=$('files');if(fi)fi.addEventListener('change',onPick);refreshBtn();});
 </script>
 </div></body></html>"""
 
@@ -434,6 +478,7 @@ _ADMIN = r"""<!DOCTYPE html><html lang="en" data-theme="dark"><head><title>Admin
   {% for t,ic,lbl in [('dashboard','i-db','Dashboard'),('users','i-users','Users'),('config','i-gear','Config'),('tokens','i-upload','Upload tokens'),('admins','i-shield','Admins'),('iplist','i-lock','IP list'),('logs','i-refresh','Logs')] %}
     <a class="{{ 'on' if tab==t }}" href="/admin?tab={{ t }}"><svg class="ic"><use href="#{{ ic }}"/></svg> {{ lbl }}</a>
   {% endfor %}</div>
+{% if admin_msg %}<div class="note"><svg class="ic"><use href="#i-refresh"/></svg> {{ admin_msg }}</div>{% endif %}
 {% if tab=='dashboard' %}
 <div class="grid">
   <div class="stat"><b id="au">{{ stats.active_users }}</b><small>Active users</small></div>
@@ -463,6 +508,7 @@ _ADMIN = r"""<!DOCTYPE html><html lang="en" data-theme="dark"><head><title>Admin
 {% if tab=='tokens' %}
 <div class="panel"><h3>Issue temporary upload token</h3>
   <form method="POST" action="/admin" style="display:flex;gap:10px;flex-wrap:wrap">
+    <input type="hidden" name="tab" value="tokens">
     <div class="field" style="flex:1;min-width:120px"><label>Max size (MB)</label><input name="token_max_mb" type="number" value="2048"></div>
     <div class="field" style="flex:1;min-width:120px"><label>Max files</label><input name="token_max_files" type="number" value="10"></div>
     <input name="token_ttl" type="number" value="3600" placeholder="TTL seconds" style="flex:1;min-width:120px">
@@ -471,11 +517,12 @@ _ADMIN = r"""<!DOCTYPE html><html lang="en" data-theme="dark"><head><title>Admin
     <button class="btn ghost sm" type="button" onclick="var s='';var c='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';for(var i=0;i<32;i++){s+=c.charAt(Math.floor(Math.random()*c.length))}document.getElementById('token_custom').value=s"><svg class="ic"><use href="#i-refresh"/></svg> Generate random</button>
     <button class="btn sm" name="issue_token" value="1">Issue</button></form>
   <p style="color:var(--fg-faint);font-size:.85rem;margin-top:10px">Set a TTL, size and file limits and optional destination. Leave the custom token empty to auto-generate one, or use &ldquo;Generate random&rdquo; to fill a random value.</p>
-  <table style="margin-top:16px"><tr><th>Token</th><th>By</th><th>Files</th><th>Size</th><th>Expires</th><th>State</th><th></th></tr>
+  <table style="margin-top:16px"><tr><th>Token</th><th>By</th><th>Files</th><th>Size</th><th>Expires</th><th>State</th><th>Used-by</th><th>Action</th></tr>
   {% for t in tokens %}<tr><td><code style="word-break:break-all">{{ t.token }}</code> <button class="btn ghost sm" type="button" data-t="{{ t.token }}" onclick="copyToken(this)">Copy</button></td><td>{{ t.issued_by }}</td>
     <td>{{ t.files_used }}/{{ t.max_files }}</td><td>{{ t.bytes_used_mb }}/{{ t.max_mb }} MB</td><td>{{ t.expires_in }}s</td>
     <td>{% if t.revoked %}<span class="pill off">revoked</span>{% elif t.expired %}<span class="pill off">expired</span>{% else %}<span class="pill on">active</span>{% endif %}</td>
-    <td><form method="POST" action="/admin" style="display:inline"><input type="hidden" name="token" value="{{ t.token }}"><button class="btn danger sm" name="revoke_token" value="1">Revoke</button></form></td></tr>{% else %}<tr><td colspan="7">no tokens</td></tr>{% endfor %}</table></div>
+    <td>{{ t.used_by_ips|join(', ') if t.used_by_ips else '—' }}</td>
+    <td>{% if not t.revoked and not t.expired %}<form method="POST" action="/admin" style="display:inline"><input type="hidden" name="tab" value="tokens"><input type="hidden" name="token" value="{{ t.token }}"><button class="btn danger sm" name="revoke_token" value="1">Revoke</button></form>{% else %}<span class="pill off">{{ t.outcome }}</span>{% endif %}</td></tr>{% else %}<tr><td colspan="8">no tokens</td></tr>{% endfor %}</table></div>
 <script>
 function copyToken(btn){var v=btn.getAttribute('data-t');function done(){btn.textContent='Copied';setTimeout(function(){btn.textContent='Copy';},1500);}
   if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(v).then(done).catch(function(){fallback(v,done);});}else{fallback(v,done);}}
@@ -483,8 +530,8 @@ function fallback(text,cb){var ta=document.createElement('textarea');ta.value=te
 </script>
 {% endif %}
 {% if tab=='admins' %}
-<div class="panel"><h3>Admins</h3><table><tr><th>Username</th><th></th></tr>{% for a in admins %}<tr><td>{{ a }}</td><td style="text-align:end">{% if a in protected_admins %}<span style="color:var(--fg-faint);font-size:.8rem">(protected)</span>{% elif admins|length>1 %}<form method="POST" action="/admin" style="display:inline"><input type="hidden" name="username" value="{{ a }}"><button class="btn danger sm" name="delete_admin" value="1">Delete</button></form>{% endif %}</td></tr>{% endfor %}</table>
-  <form method="POST" action="/admin" style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px"><input name="username" placeholder="new admin" style="flex:1;min-width:140px"><input name="password" placeholder="password" type="password" style="flex:1;min-width:140px"><button class="btn sm" name="create_admin" value="1">Add admin</button></form></div>
+<div class="panel"><h3>Admins</h3><table><tr><th>Username</th><th></th></tr>{% for a in admins %}<tr><td>{{ a }}</td><td style="text-align:end">{% if a in protected_admins %}<span style="color:var(--fg-faint);font-size:.8rem">(protected)</span>{% elif admins|length>1 %}<form method="POST" action="/admin" style="display:inline"><input type="hidden" name="tab" value="admins"><input type="hidden" name="username" value="{{ a }}"><button class="btn danger sm" name="delete_admin" value="1">Delete</button></form>{% endif %}</td></tr>{% endfor %}</table>
+  <form method="POST" action="/admin" style="display:flex;gap:10px;flex-wrap:wrap;margin-top:16px"><input type="hidden" name="tab" value="admins"><input name="username" placeholder="new admin" style="flex:1;min-width:140px"><input name="password" placeholder="password" type="password" style="flex:1;min-width:140px"><button class="btn sm" name="create_admin" value="1">Add admin</button></form></div>
 {% endif %}
 {% if tab=='iplist' %}
 <div class="panel"><h3>Block / manage IPs</h3><form method="POST" action="/admin" style="display:flex;gap:10px;flex-wrap:wrap"><input name="ip_address" placeholder="e.g. 192.168.1.50" style="flex:1;min-width:180px"><button class="btn danger sm" name="block_ip" value="1">Block</button></form>

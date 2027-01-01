@@ -577,6 +577,14 @@ def detect_client(user_agent):
 # --------------------------------------------------------------------------
 def get_local_ips():
     ips = set()
+    # Prefer the interface list the Android app enumerated (covers LAN + VPN + mobile),
+    # so the dashboard doesn't show only the socket.connect() primary (e.g. the VPN IP).
+    try:
+        for ip in (config.CFG.get("all_ips") or []):
+            if ip:
+                ips.add(ip)
+    except Exception:
+        pass
     try:
         s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         s.connect(("8.8.8.8", 80))

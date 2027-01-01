@@ -76,6 +76,7 @@ class ServerService : LifecycleService() {
                     .put("power_saver", prefs.powerSaver)
                     .put("data_dir", filesDir.absolutePath)
                     .put("ui_mode", prefs.uiMode)
+                    .put("all_ips", org.json.JSONArray(NetworkUtils.activeIPv4(this).map { it.ip }))
                     .toString()
                 mod.callAttr("configure", cfgJson)
 

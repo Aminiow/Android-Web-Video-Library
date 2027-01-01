@@ -381,15 +381,33 @@ class AccessControl:
         with self._lock:
             return uid in self.blocked_users
 
+    _IDLE_PRUNE = 15 * 60  # drop a "user" after 15 min of silence
+
+    def _prune_locked(self, now):
+        cutoff = now - self._IDLE_PRUNE
+        for uid, last in list(self.user_last_active.items()):
+            if now - last > cutoff:
+                ip = self.ip_session_map.get(uid)
+                self.user_last_active.pop(uid, None)
+                self.ip_session_map.pop(uid, None)
+                if ip and uid in self.session_ip_map.get(ip, set()):
+                    self.session_ip_map[ip].discard(uid)
+
     def track(self, uid, ip):
+        # The device's own localhost requests are not network users.
+        if ip and (ip.startswith("127.") or ip == "::1" or ip == "localhost"):
+            return
         now = time.time()
         with self._lock:
             self.user_last_active[uid] = now
             self.ip_session_map.setdefault(uid, ip)
             self.session_ip_map.setdefault(ip, set()).add(uid)
+            self._prune_locked(now)
 
     def active_count(self):
+        now = time.time()
         with self._lock:
+            self._prune_locked(now)
             return len(self.user_last_active)
 
     def cleanup_inactive(self, max_idle=2 * 3600):
@@ -479,6 +497,9 @@ class UploadTokenManager:
             "max_files": max(1, int(max_files)),
             "files_used": 0,
             "bytes_used": 0,
+            "used_by_ips": [],
+            "outcome": "",
+            "uploaded_files": [],
         }
         with self._lock:
             self.tokens[token] = rec
@@ -507,6 +528,17 @@ class UploadTokenManager:
                 item["files_used"] = rec.get("files_used", 0)
                 item["max_files"] = rec.get("max_files", 1)
                 item["expires_in"] = int(max(0, rec["expires"] - now))
+                item["used_by_ips"] = rec.get("used_by_ips", [])
+                item["ever_used"] = rec.get("files_used", 0) > 0
+                # outcome: used (uploaded), manual-revoked, or expired-unused
+                if rec.get("files_used", 0) > 0:
+                    item["outcome"] = "used"
+                elif rec.get("revoked"):
+                    item["outcome"] = "revoked-unused"
+                elif item["expired"]:
+                    item["outcome"] = "expired-unused"
+                else:
+                    item["outcome"] = "active"
                 out.append(item)
             return out
 
@@ -530,14 +562,57 @@ class UploadTokenManager:
                 self.tokens[token]["used"] += 1
                 self._save()
 
-    def record(self, token, nbytes=0):
+    def record(self, token, nbytes=0, ip=None):
         with self._lock:
             if token in self.tokens:
-                self.tokens[token]["files_used"] = self.tokens[token].get("files_used", 0) + 1
-                self.tokens[token]["bytes_used"] = self.tokens[token].get("bytes_used", 0) + int(nbytes or 0)
+                rec = self.tokens[token]
+                rec["files_used"] = rec.get("files_used", 0) + 1
+                rec["bytes_used"] = rec.get("bytes_used", 0) + int(nbytes or 0)
+                rec["outcome"] = "used"
+                if ip:
+                    ips = rec.setdefault("used_by_ips", [])
+                    if ip not in ips:
+                        ips.append(ip)
                 self._save()
-                return self.tokens[token]
+                return rec
         return None
+
+    def note_files(self, token, names):
+        """Remember the files saved under this token so an aborted upload can be rolled back."""
+        if not names:
+            return
+        with self._lock:
+            rec = self.tokens.get(token)
+            if not rec:
+                return
+            lst = rec.setdefault("uploaded_files", [])
+            for n in names:
+                if n not in lst:
+                    lst.append(n)
+            self._save()
+
+    def cancel(self, token):
+        """Delete any files uploaded under this token and revoke it. Returns count removed."""
+        with self._lock:
+            rec = self.tokens.get(token)
+            if not rec:
+                return 0
+            dest = rec.get("dest_folder") or config.PATHS["video_folder"]
+            names = list(rec.get("uploaded_files", []))
+            rec["revoked"] = True
+            rec["outcome"] = rec.get("outcome") or "cancelled"
+            rec["uploaded_files"] = []
+            self._save()
+        removed = 0
+        for n in names:
+            try:
+                p = os.path.join(dest, n)
+                if os.path.isfile(p):
+                    os.remove(p)
+                    removed += 1
+            except OSError:
+                pass
+        return removed
 
 
 # --------------------------------------------------------------------------

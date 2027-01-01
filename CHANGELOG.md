@@ -3,6 +3,21 @@
 All notable changes to **Android Web Video Library** are documented here.
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/).
 
+## [4.1.0] - 2027-01-01
+
+### Fixed
+- **Multi-file upload now actually transfers every file.** Previously the upload token was revoked after the FIRST file and the active-user limit rejected the rest, so only ~1 of N files landed while the progress bar still showed 100%. Now each file uploads sequentially, the token is revoked only when the last file finishes (or its file limit is reached), and token uploads are no longer blocked by the active-user cap.
+- **Active-user count no longer explodes.** The phone's own localhost requests are excluded and idle sessions are auto-pruned (15 min), so the dashboard no longer inflates to dozens of phantom users from 127.0.0.1. Separate browsers on the same IP stay distinct (stable per-browser session id).
+- **Dashboard shows ALL interface IPs** (LAN / VPN / mobile) instead of only the VPN/primary address — the app now passes its full interface list to the server.
+- **Upload tokens: accurate accounting + usage logging.** Files/size counts are tracked correctly; each token records which IP(s) used it and its final outcome (used / revoked-unused / expired-unused). Expired/revoked tokens no longer show a Revoke button.
+- **Duplicate uploads are renamed and added** (e.g. `file.mkv` → `file (1).mkv`) instead of being ignored.
+- **Upload page state machine + rollback.** The Upload button stays disabled until a token verifies and files are chosen; once files are chosen the token/verify are locked; chosen files are listed with remove/reset; and if an upload is abandoned (e.g. 1 of 3 sent), the partial files are deleted on the server and the token is revoked.
+- **Revoke now stays on the Tokens tab** and shows a confirmation message.
+- **Global text box** now requires a display name and stamps each message with time + name.
+
+### Known / pending
+- **armv7 / x86 full on-device behavior is pending real-device verification.** The ffmpeg-kit native libs are now bundled for all four ABIs, but the armeabi-v7a runtime could not be tested on the available (arm64) device; arm64-v8a and x86_64 are verified working.
+
 ## [4.0.9] - 2027-01-01
 
 ### Changed
@@ -119,6 +134,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ### Added
 - Baseline port of the stable `web_media_live_3.5.3` engine to an Android foreground service: video scanning, ffprobe track detection, WebVTT extraction, HTTP Range streaming, and the browser player.
 
+[4.1.0]: https://github.com/Aminiow/Android-Web-Video-Library/releases/tag/v4.1.0
 [4.0.9]: https://github.com/Aminiow/Android-Web-Video-Library/releases/tag/v4.0.9
 [4.0.8]: https://github.com/Aminiow/Android-Web-Video-Library/releases/tag/v4.0.8
 [4.0.6]: https://github.com/Aminiow/Android-Web-Video-Library/releases/tag/v4.0.6
